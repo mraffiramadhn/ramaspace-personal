@@ -305,6 +305,30 @@ body.feature-modal-open{overflow:hidden}
 </main>
 
 <div class="name-picker-backdrop" id="namePickerBackdrop" hidden aria-hidden="true"><div class="name-picker-card" role="dialog" aria-modal="true" aria-labelledby="namePickerTitle"><div class="name-picker-head"><div><div class="name-picker-kicker">RamaSpace Finance</div><div class="name-picker-title" id="namePickerTitle">Pilih nama</div></div><button type="button" class="name-picker-close" id="closeNamePicker" aria-label="Tutup">×</button></div><div class="name-picker-options" id="namePickerOptions"></div></div></div>
+<script>
+window.financeCaptchaToken='';
+window.financeTurnstileWidgetId=null;
+window.onFinanceTurnstileLoad=function(){
+ const box=document.getElementById('financeTurnstile');
+ const msg=document.getElementById('authMessage');
+ if(!box||!window.turnstile||window.financeTurnstileWidgetId!==null)return;
+ try{
+  window.financeTurnstileWidgetId=window.turnstile.render(box,{
+   sitekey:'0x4AAAAAAGi07q70VpvkcDTf',action:'finance_auth',theme:'auto',size:'normal',appearance:'always',
+   callback:function(token){window.financeCaptchaToken=token;if(msg)msg.textContent='Verifikasi berhasil. Silakan lanjutkan.';},
+   'expired-callback':function(){window.financeCaptchaToken='';if(msg)msg.textContent='Verifikasi kedaluwarsa. Silakan verifikasi kembali.';},
+   'error-callback':function(code){window.financeCaptchaToken='';if(msg)msg.textContent='Verifikasi Cloudflare gagal (kode '+code+'). Muat ulang halaman atau periksa koneksi.';console.error('Turnstile error:',code);return false;}
+  });
+ }catch(error){if(msg)msg.textContent='Widget verifikasi tidak dapat ditampilkan. Muat ulang halaman.';console.error('Turnstile render error:',error);}
+};
+(function(){
+ const script=document.createElement('script');
+ script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onFinanceTurnstileLoad&render=explicit';
+ script.async=true;script.defer=true;
+ script.onerror=function(){const msg=document.getElementById('authMessage');if(msg)msg.textContent='Skrip verifikasi Cloudflare gagal dimuat. Periksa koneksi atau pengaturan browser.';};
+ document.head.appendChild(script);
+})();
+</script>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 (() => {
@@ -409,13 +433,7 @@ document.getElementById('importFile').addEventListener('change',async e=>{const 
 document.getElementById('csvBtn').addEventListener('click',()=>{const rows=[['Tanggal','Jenis','Kategori','Sumber dana','Nominal','Catatan'],...state.transactions.map(t=>[t.date,t.type==='income'?'Pemasukan':'Pengeluaran',t.category,t.assetName||(state.assets.find(a=>a.id===t.assetId)||{}).name||'',t.amount,t.note])];download('finance-transaksi.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')});
 document.getElementById('resetBtn').addEventListener('click',()=>{if(confirm('Yakin hapus semua aset, transaksi, dan target yang tersimpan di browser ini? Tindakan ini tidak bisa dibatalkan.')){state=structuredClone(emptyState);save()}});
 
-let financeCaptchaToken='',financeTurnstileWidgetId=null,financeTurnstileReady=false;
-const financeCaptchaBox=document.getElementById('financeTurnstile'),financeAuthMessage=document.getElementById('authMessage');
-function renderFinanceTurnstile(){if(!window.turnstile||!financeCaptchaBox||financeTurnstileWidgetId!==null)return;try{financeTurnstileReady=true;financeTurnstileWidgetId=window.turnstile.render(financeCaptchaBox,{sitekey:'0x4AAAAAAGi07q70VpvkcDTf',action:'finance_auth',theme:'auto',size:'normal',appearance:'always',callback:token=>{financeCaptchaToken=token;financeAuthMessage.textContent='Verifikasi berhasil. Silakan lanjutkan.'},'expired-callback':()=>{financeCaptchaToken='';financeAuthMessage.textContent='Verifikasi kedaluwarsa. Silakan verifikasi kembali.'},'error-callback':()=>{financeCaptchaToken='';financeAuthMessage.textContent='Verifikasi keamanan gagal dimuat. Periksa koneksi lalu muat ulang halaman.'}})}catch(error){financeTurnstileReady=false;financeAuthMessage.textContent='Widget verifikasi belum dapat ditampilkan. Muat ulang halaman.';console.error('Turnstile render error:',error)}}
-window.onFinanceTurnstileLoad=renderFinanceTurnstile;
-const turnstileScript=document.createElement('script');turnstileScript.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onFinanceTurnstileLoad&render=explicit';turnstileScript.async=true;turnstileScript.defer=true;turnstileScript.onerror=()=>{financeAuthMessage.textContent='Skrip verifikasi Cloudflare gagal dimuat. Periksa koneksi atau pemblokir konten, lalu muat ulang halaman.'};document.head.appendChild(turnstileScript);
-function resetFinanceCaptcha(){financeCaptchaToken='';if(financeTurnstileReady&&financeTurnstileWidgetId!==null&&window.turnstile)window.turnstile.reset(financeTurnstileWidgetId)}
-async function getFinanceCaptchaToken(){if(!financeCaptchaToken){financeAuthMessage.textContent='Selesaikan verifikasi keamanan terlebih dahulu.';return null}const token=financeCaptchaToken;financeCaptchaToken='';return token}
+async function getFinanceCaptchaToken(){if(!window.financeCaptchaToken){document.getElementById('authMessage').textContent='Selesaikan verifikasi keamanan terlebih dahulu.';return null}const token=window.financeCaptchaToken;window.financeCaptchaToken='';return token}
 const authForm=document.getElementById('authForm');
 authForm.addEventListener('submit',async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value,msg=document.getElementById('authMessage'),captchaToken=await getFinanceCaptchaToken();if(!captchaToken)return;msg.textContent='Memproses…';document.getElementById('authSubmit').disabled=true;try{const {data,error}=await supabaseClient.auth.signInWithPassword({email,password,options:{captchaToken}});if(error){msg.textContent='Gagal masuk: '+error.message;return}await enterApp(data.user)}finally{resetFinanceCaptcha();document.getElementById('authSubmit').disabled=false}});
 document.getElementById('authSignup').addEventListener('click',async()=>{const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value,msg=document.getElementById('authMessage');if(!email||password.length<8){msg.textContent='Isi email dan password minimal 8 karakter.';return}const captchaToken=await getFinanceCaptchaToken();if(!captchaToken)return;msg.textContent='Membuat akun…';document.getElementById('authSignup').disabled=true;try{const {data,error}=await supabaseClient.auth.signUp({email,password,options:{captchaToken}});if(error){msg.textContent='Gagal membuat akun: '+error.message;return}if(data.session&&data.user){msg.textContent='Akun berhasil dibuat.';await enterApp(data.user)}else{msg.textContent='Akun dibuat. Periksa email untuk konfirmasi, lalu masuk.'}}finally{resetFinanceCaptcha();document.getElementById('authSignup').disabled=false}});

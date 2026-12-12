@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#303841" />
+  <title>RamaSpace — Personal Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root { --bg:#303841; --fg:#EFE8DD; --card:#EFE8DD; --card-fg:#303841; --orange:#FF5722; --teal:#76ABAE; --muted:rgba(239,232,221,.72); }
+    [data-theme="light"] { --bg:#EFE8DD; --fg:#303841; --card:#303841; --card-fg:#EFE8DD; --muted:rgba(48,56,65,.72); }
+    * { box-sizing:border-box; }
+    body { font-family:'Plus Jakarta Sans',sans-serif; background:var(--bg); color:var(--fg); transition:background .25s ease,color .25s ease; }
+    .menu-card { background:var(--card); color:var(--card-fg); border:2px solid transparent; transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease; }
+    .menu-card:hover { transform:translateY(-6px) scale(1.015); border-color:var(--orange); box-shadow:0 14px 34px rgba(255,87,34,.16); }
+    .theme-switch { border:1px solid color-mix(in srgb,var(--fg) 28%,transparent); color:var(--fg); }
+    .theme-switch:hover { background:color-mix(in srgb,var(--teal) 18%,transparent); }
+    .module-panel { background:color-mix(in srgb,var(--card) 9%,var(--bg)); border:1px solid color-mix(in srgb,var(--fg) 16%,transparent); }
+    .field { width:100%; border:1px solid color-mix(in srgb,var(--fg) 24%,transparent); background:color-mix(in srgb,var(--bg) 82%,var(--card)); color:var(--fg); border-radius:14px; padding:12px 14px; outline:none; }
+    .field:focus { border-color:var(--teal); box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 20%,transparent); }
+    .action { background:var(--orange); color:white; border-radius:14px; padding:11px 16px; font-weight:800; transition:filter .2s,transform .2s; }
+    .action:hover { filter:brightness(1.08); transform:translateY(-1px); }
+    .soft-action { border:1px solid color-mix(in srgb,var(--fg) 24%,transparent); border-radius:14px; padding:10px 14px; font-weight:700; }
+    .soft-action:hover { border-color:var(--teal); background:color-mix(in srgb,var(--teal) 12%,transparent); }
+    .view { animation:fadeIn .25s ease; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+  </style>
+</head>
+<body data-theme="dark" class="min-h-screen">
+  <div class="max-w-7xl mx-auto min-h-screen px-5 sm:px-8 lg:px-12 py-7 sm:py-10 flex flex-col">
+    <header class="flex items-center justify-end mb-7 sm:mb-10">
+      <button id="themeToggle" class="theme-switch rounded-full px-4 py-2.5 flex items-center gap-2 text-sm font-bold" aria-label="Ganti tema">
+        <i data-lucide="sun-moon" class="w-4 h-4"></i><span id="themeLabel">Light mode</span>
+      </button>
+    </header>
+    <main id="app" class="flex-1">
+      <section id="homeView" class="view">
+        <div class="mb-12 sm:mb-16">
+          <h1 id="greeting" class="font-black tracking-[-.065em] leading-[.98] text-[clamp(3.25rem,9vw,7.2rem)] max-w-5xl">Selamat Pagi,<br class="hidden sm:block"> Rama!</h1>
+          <p id="today" class="mt-6 text-base sm:text-xl font-bold tracking-wide" style="color:var(--muted)">Today</p>
+        </div>
+        <div id="menuGrid" class="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          <button class="menu-card text-left rounded-[2rem] p-5 sm:p-8 min-h-[150px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="schedule"><i data-lucide="calendar-clock" class="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-xl sm:text-3xl font-extrabold tracking-tight">Schedule</span><span class="block mt-1 text-xs sm:text-base font-bold opacity-85">Agenda dan Pengingat</span></span></button>
+          <button class="menu-card text-left rounded-[2rem] p-5 sm:p-8 min-h-[150px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="finance"><i data-lucide="wallet-cards" class="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-xl sm:text-3xl font-extrabold tracking-tight">Finance</span><span class="block mt-1 text-xs sm:text-base font-bold opacity-85">Website Finansial</span></span></button>
+          <button class="menu-card text-left rounded-[2rem] p-5 sm:p-8 min-h-[150px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="documents"><i data-lucide="folder" class="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-xl sm:text-3xl font-extrabold tracking-tight">Documents</span><span class="block mt-1 text-xs sm:text-base font-bold opacity-85">Dokumen Pribadi</span></span></button>
+          <button class="menu-card text-left rounded-[2rem] p-5 sm:p-8 min-h-[150px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="treasury"><i data-lucide="vault" class="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-xl sm:text-3xl font-extrabold tracking-tight">Treasury</span><span class="block mt-1 text-xs sm:text-base font-bold opacity-85">Website Perbendaharaan</span></span></button>
+          <button class="menu-card text-left rounded-[2rem] p-5 sm:p-8 min-h-[150px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="milestone"><i data-lucide="target" class="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-xl sm:text-3xl font-extrabold tracking-tight">Milestone</span><span class="block mt-1 text-xs sm:text-base font-bold opacity-85">Target Pribadi</span></span></button>
+          <button class="menu-card text-left rounded-[2rem] p-5 sm:p-8 min-h-[150px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="productivity"><i data-lucide="chart-no-axes-column-increasing" class="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-xl sm:text-3xl font-extrabold tracking-tight">Produktivitas</span><span class="block mt-1 text-xs sm:text-base font-bold opacity-85">Aktivitas dan Jurnal Harian</span></span></button>
+        </div>
+      </section>
+      <section id="moduleView" class="view hidden">
+        <button id="backHome" class="soft-action inline-flex items-center gap-2 mb-8"><i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Home</button>
+        <div class="mb-8"><p class="text-sm font-extrabold uppercase tracking-[.18em]" style="color:var(--teal)">RamaSpace Module</p><h2 id="moduleTitle" class="text-4xl sm:text-6xl font-black tracking-tight mt-2">Schedule</h2><p id="moduleDescription" class="mt-3 text-base sm:text-lg" style="color:var(--muted)"></p></div>
+        <div id="moduleContent" class="module-panel rounded-[2rem] p-5 sm:p-8"></div>
+      </section>
+    </main>
+    <footer class="pt-16 sm:pt-24 pb-2 text-sm sm:text-base font-extrabold tracking-wide" style="color:var(--muted)">@2026 ramaspace.my.id</footer>
+  </div>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const modules = {
+    schedule:{title:'Schedule',desc:'Agenda dan pengingat pribadi.'},
+    finance:{title:'Finance',desc:'Pusat informasi dan pengelolaan finansial pribadi.'},
+    documents:{title:'Documents',desc:'Kumpulan dokumen dan referensi pribadi.'},
+    treasury:{title:'Treasury',desc:'Akses cepat ke website perbendaharaan.'},
+    milestone:{title:'Milestone',desc:'Pantau target dan pencapaian pribadi.'},
+    productivity:{title:'Produktivitas',desc:'Aktivitas, kebiasaan, dan jurnal harian.'}
+  };
+  function updateDateGreeting(){
+    const now=new Date(),hour=now.getHours();
+    const greeting=hour>=4&&hour<11?'Selamat Pagi,':hour>=11&&hour<15?'Selamat Siang,':hour>=15&&hour<18?'Selamat Sore,':'Selamat Malam,';
+    $('#greeting').innerHTML=`${greeting}<br class="hidden sm:block"> Rama!`;
+    $('#today').textContent='Today '+new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'2-digit',year:'numeric'}).format(now);
+  }
+  function setTheme(theme){
+    document.body.dataset.theme=theme;localStorage.setItem('ramaspace-theme',theme);
+    $('#themeLabel').textContent=theme==='dark'?'Light mode':'Dark mode';
+    $('#themeToggle').querySelector('i').setAttribute('data-lucide',theme==='dark'?'sun':'moon');lucide.createIcons();
+  }
+  setTheme(localStorage.getItem('ramaspace-theme')||'dark');
+  $('#themeToggle').addEventListener('click',()=>setTheme(document.body.dataset.theme==='dark'?'light':'dark'));
+  function showHome(){$('#moduleView').classList.add('hidden');$('#homeView').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});}
+  $('#backHome').addEventListener('click',showHome);
+  function showModule(key){
+    const mod=modules[key];if(!mod)return;
+    $('#homeView').classList.add('hidden');$('#moduleView').classList.remove('hidden');
+    $('#moduleTitle').textContent=mod.title;$('#moduleDescription').textContent=mod.desc;renderModule(key);lucide.createIcons();window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function renderModule(key){
+    const root=$('#moduleContent');
+    if(key==='treasury'){
+      const saved=localStorage.getItem('ramaspace-treasury-url')||'';
+      root.innerHTML=`<h3 class="text-xl font-extrabold mb-2">Hubungkan Treasury</h3><p class="mb-5 text-sm" style="color:var(--muted)">Simpan alamat website Treasury. URL disimpan di browser ini.</p><label class="block text-sm font-bold mb-2" for="treasuryUrl">URL website Treasury</label><input id="treasuryUrl" class="field mb-4" type="url" placeholder="https://contoh-domain.com" value="${escapeHTML(saved)}"><div class="flex flex-wrap gap-3"><button id="saveTreasury" class="action">Simpan URL</button><button id="openTreasury" class="soft-action">Buka Treasury ↗</button></div><p id="treasuryStatus" class="mt-4 text-sm" role="status"></p>`;
+      $('#saveTreasury').addEventListener('click',()=>{const url=normalizeUrl($('#treasuryUrl').value);if(!url){$('#treasuryStatus').textContent='Masukkan URL yang valid (http:// atau https://).';return;}localStorage.setItem('ramaspace-treasury-url',url);$('#treasuryUrl').value=url;$('#treasuryStatus').textContent='URL Treasury berhasil disimpan di browser ini.';});
+      $('#openTreasury').addEventListener('click',()=>{const url=normalizeUrl($('#treasuryUrl').value||localStorage.getItem('ramaspace-treasury-url')||'');if(!url){$('#treasuryStatus').textContent='Simpan URL Treasury terlebih dahulu.';return;}window.open(url,'_blank','noopener,noreferrer');});return;
+    }
+    const content={
+      schedule:`<h3 class="text-xl font-extrabold mb-2">Agenda</h3><p class="text-sm mb-5" style="color:var(--muted)">Kerangka modul jadwal. Form dan penyimpanan agenda akan ditambahkan pada tahap berikutnya.</p><div class="rounded-2xl p-4" style="background:color-mix(in srgb,var(--teal) 13%,transparent)">Belum ada agenda yang ditampilkan.</div>`,
+      finance:`<h3 class="text-xl font-extrabold mb-2">Ringkasan Finansial</h3><p class="text-sm mb-5" style="color:var(--muted)">Kerangka modul untuk pencatatan pemasukan, pengeluaran, aset, dan investasi.</p><div class="grid sm:grid-cols-2 gap-4"><div class="rounded-2xl p-5" style="background:color-mix(in srgb,var(--teal) 13%,transparent)"><p class="text-sm font-bold">Pemasukan</p><p class="text-2xl font-black mt-2">Rp0</p></div><div class="rounded-2xl p-5" style="background:color-mix(in srgb,var(--orange) 12%,transparent)"><p class="text-sm font-bold">Pengeluaran</p><p class="text-2xl font-black mt-2">Rp0</p></div></div>`,
+      documents:`<h3 class="text-xl font-extrabold mb-2">Arsip Dokumen</h3><p class="text-sm mb-5" style="color:var(--muted)">Kerangka untuk menyimpan catatan, tautan, dan metadata dokumen pribadi.</p><div class="rounded-2xl p-4" style="background:color-mix(in srgb,var(--teal) 13%,transparent)">Belum ada dokumen.</div>`,
+      milestone:`<h3 class="text-xl font-extrabold mb-2">Target Pribadi</h3><p class="text-sm mb-5" style="color:var(--muted)">Kerangka untuk membuat target dan memantau progres pencapaian.</p><div class="rounded-2xl p-4" style="background:color-mix(in srgb,var(--teal) 13%,transparent)">Belum ada target aktif.</div>`,
+      productivity:`<h3 class="text-xl font-extrabold mb-2">Produktivitas Harian</h3><p class="text-sm mb-5" style="color:var(--muted)">Kerangka untuk checklist kebiasaan, aktivitas, dan jurnal harian.</p><div class="rounded-2xl p-4" style="background:color-mix(in srgb,var(--teal) 13%,transparent)">Belum ada aktivitas hari ini.</div>`
+    };root.innerHTML=content[key]||'';
+  }
+  function normalizeUrl(value){let raw=value.trim();if(!raw)return'';if(!/^https?:\/\//i.test(raw))raw='https://'+raw;try{const u=new URL(raw);return['http:','https:'].includes(u.protocol)?u.href:'';}catch{return'';}}
+  function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  document.querySelectorAll('[data-module]').forEach(card=>card.addEventListener('click',()=>showModule(card.dataset.module)));
+  updateDateGreeting();setInterval(updateDateGreeting,60000);lucide.createIcons();
+})();
+</script>
+</body>
+</html>

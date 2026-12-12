@@ -223,6 +223,29 @@ body.feature-modal-open{overflow:hidden}
 .floating-select-trigger .trigger-placeholder{opacity:.62;font-weight:500}.floating-select-trigger .trigger-chevron{color:var(--cyan);font-size:17px}
 @media(prefers-reduced-motion:reduce){.name-picker-backdrop,.name-picker-card{transition:none!important}}
 
+
+/* Refine the shared value picker trigger and modal header across every feature */
+.feature-modal-dialog{overflow-y:auto;overscroll-behavior:contain}
+.feature-modal-header{
+ position:relative!important;top:auto!important;z-index:auto!important;
+ margin:0 0 20px!important;padding:0 0 17px!important;
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ border-bottom:1px solid color-mix(in srgb,var(--cyan) 22%,var(--line))!important;
+}
+.feature-modal-header h2{margin:0!important}
+.feature-modal .floating-select-trigger{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ width:100%!important;min-height:48px!important;gap:12px!important;
+ padding:11px 14px!important;border-radius:14px!important;
+ border:1px solid color-mix(in srgb,var(--card-text) 18%,transparent)!important;
+ background:color-mix(in srgb,var(--panel) 88%,var(--bg))!important;
+ color:var(--card-text)!important;text-align:left!important;font-weight:700!important;
+ box-shadow:none!important;
+}
+.feature-modal .floating-select-trigger .trigger-placeholder{display:block;flex:1;min-width:0;opacity:1;font-weight:700}
+.feature-modal .floating-select-trigger .trigger-chevron{flex:0 0 auto;color:var(--cyan);font-size:18px}
+@media(max-width:600px){.feature-modal-header{margin-bottom:16px!important;padding-bottom:14px!important}}
+
 /* Unified premium treatment for every Finance feature popup */
 .feature-modal{padding:clamp(10px,3vw,30px);background:rgba(5,10,18,.12)}
 .feature-modal-backdrop{background:rgba(5,10,18,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -402,6 +425,8 @@ function closeNamePicker(){
 function attachValuePicker(select){
  if(pickerTrigger(select))return;
  select.classList.add('picker-native-select');
+ select.style.setProperty('display','none','important');
+ select.setAttribute('aria-hidden','true');
  select.removeAttribute('required');
  const trigger=document.createElement('button');trigger.type='button';trigger.className='floating-select-trigger';trigger.dataset.floatingSelect=select.id;trigger.setAttribute('aria-haspopup','dialog');
  trigger.innerHTML='<span class="trigger-placeholder"></span><span class="trigger-chevron">⌄</span>';
@@ -413,7 +438,7 @@ function attachValuePicker(select){
 document.querySelectorAll('select').forEach(select=>{
  if(select.id==='reimburseSourcePerson'||select.id==='reimbursePersonView'){
   const trigger=pickerTrigger(select);if(trigger)trigger.addEventListener('click',()=>openValuePicker(select,trigger));
-  select.classList.add('picker-native-select');select.removeAttribute('required');syncNameTrigger(select);
+  select.classList.add('picker-native-select');select.style.setProperty('display','none','important');select.setAttribute('aria-hidden','true');select.removeAttribute('required');syncNameTrigger(select);
  }else attachValuePicker(select);
 });
 namePickerOptions.addEventListener('click',event=>{

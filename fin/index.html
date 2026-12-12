@@ -415,7 +415,7 @@ body.feature-modal-open{overflow:hidden}
 <div class="name-picker-backdrop" id="namePickerBackdrop" hidden aria-hidden="true"><div class="name-picker-card" role="dialog" aria-modal="true" aria-labelledby="namePickerTitle"><div class="name-picker-head"><div><div class="name-picker-kicker">RamaSpace Finance</div><div class="name-picker-title" id="namePickerTitle">Pilih nama</div></div><button type="button" class="name-picker-close" id="closeNamePicker" aria-label="Tutup">×</button></div><div class="name-picker-options" id="namePickerOptions"></div></div></div>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.105.0';
-import { initPersonalSecurity } from '/security.js';
+import { initPersonalSecurity } from '/security.js?v=idle-lock-60s-2';
 (() => {
  const root=document.documentElement,toggle=document.getElementById('themeToggle'),meta=document.querySelector('meta[name="theme-color"]');
  const apply=theme=>{const dark=theme==='dark';root.dataset.theme=dark?'dark':'light';toggle.textContent=dark?'☀':'☾';toggle.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');toggle.setAttribute('aria-pressed',String(dark));if(meta)meta.content=dark?'#303841':'#EFE8DD'};

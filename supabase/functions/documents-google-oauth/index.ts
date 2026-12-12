@@ -141,7 +141,7 @@ async function callback(req: Request) {
     }
     const { data: existing, error: existingError } = await admin
       .from("documents_google_tokens")
-      .select("encrypted_refresh_token,refresh_token_iv")
+      .select("encrypted_refresh_token,refresh_token_iv,drive_folder_id")
       .eq("user_id", stateRow.user_id)
       .maybeSingle();
     if (existingError) throw existingError;
@@ -159,6 +159,7 @@ async function callback(req: Request) {
       ...encrypted,
       token_key_version: 1,
       scopes: grantedScopes,
+      drive_folder_id: existing?.drive_folder_id || null,
       connected_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id" });
@@ -168,6 +169,128 @@ async function callback(req: Request) {
     console.error("Documents Google OAuth callback error:", error);
     return redirect(APP_RETURN + "?google=failed");
   }
+}
+
+
+async function driveContext(userId: string) {
+  const admin = getAdmin();
+  const { data: tokenRow, error } = await admin.from("documents_google_tokens")
+    .select("encrypted_refresh_token,refresh_token_iv,drive_folder_id")
+    .eq("user_id", userId).maybeSingle();
+  if (error) throw error;
+  if (!tokenRow) throw new Error("Google Drive belum terhubung.");
+  const refreshToken = await decryptRefreshToken(tokenRow.encrypted_refresh_token, tokenRow.refresh_token_iv);
+  const { clientId, clientSecret } = getGoogleConfig();
+  const response = await fetch(GOOGLE_TOKEN, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: clientId, client_secret: clientSecret,
+      refresh_token: refreshToken, grant_type: "refresh_token",
+    }),
+  });
+  const tokenData = await response.json();
+  if (!response.ok || !tokenData.access_token) {
+    console.error("Google access-token refresh failed:", tokenData.error || response.status);
+    throw new Error("Sesi Google Drive kedaluwarsa. Putuskan lalu hubungkan kembali akun Google.");
+  }
+  return { admin, tokenRow, accessToken: tokenData.access_token as string };
+}
+async function ensureDriveFolder(admin: ReturnType<typeof getAdmin>, tokenRow: any, accessToken: string) {
+  if (tokenRow.drive_folder_id) return tokenRow.drive_folder_id as string;
+  const response = await fetch("https://www.googleapis.com/drive/v3/files?fields=id", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: "RamaSpace Documents",
+      mimeType: "application/vnd.google-apps.folder",
+    }),
+  });
+  const data = await response.json();
+  if (!response.ok || !data.id) throw new Error("Folder penyimpanan Google Drive gagal dibuat.");
+  const { error } = await admin.from("documents_google_tokens")
+    .update({ drive_folder_id: data.id, updated_at: new Date().toISOString() })
+    .eq("user_id", tokenRow.user_id);
+  if (error) throw error;
+  return data.id as string;
+}
+async function uploadEncryptedDocument(userId: string, payload: any) {
+  if (typeof payload.encrypted_blob !== "string" || typeof payload.encrypted_metadata !== "string" ||
+      typeof payload.encrypted_metadata_iv !== "string") throw new Error("Data dokumen terenkripsi tidak lengkap.");
+  if (payload.encrypted_blob.length > 14_000_000 || payload.encrypted_metadata.length > 100_000) {
+    throw new Error("Ukuran dokumen melebihi batas 10 MB.");
+  }
+  const encryptedBytes = b64ToBytes(payload.encrypted_blob);
+  if (encryptedBytes.length < 29 || encryptedBytes.length > 10 * 1024 * 1024 + 64) {
+    throw new Error("Ukuran file terenkripsi tidak valid (maksimal 10 MB).");
+  }
+  const metadataBytes = b64ToBytes(payload.encrypted_metadata);
+  if (metadataBytes.length > 64 * 1024) throw new Error("Metadata terlalu besar.");
+  const { admin, tokenRow, accessToken } = await driveContext(userId);
+  const folderId = await ensureDriveFolder(admin, { ...tokenRow, user_id: userId }, accessToken);
+  const form = new FormData();
+  form.append("metadata", new Blob([JSON.stringify({
+    name: "rs_" + crypto.randomUUID() + ".rsdoc",
+    mimeType: "application/octet-stream",
+    parents: [folderId],
+  })], { type: "application/json" }));
+  form.append("file", new Blob([encryptedBytes], { type: "application/octet-stream" }), "document.rsdoc");
+  const driveResponse = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + accessToken },
+    body: form,
+  });
+  const driveData = await driveResponse.json();
+  if (!driveResponse.ok || !driveData.id) {
+    console.error("Encrypted Drive upload failed:", driveData.error?.status || driveResponse.status);
+    throw new Error("Google Drive gagal menyimpan file terenkripsi.");
+  }
+  const { data: item, error } = await admin.from("documents_items").insert({
+    user_id: userId,
+    drive_file_id: driveData.id,
+    encrypted_metadata: payload.encrypted_metadata,
+    encrypted_metadata_iv: payload.encrypted_metadata_iv,
+  }).select("id,drive_file_id,created_at").single();
+  if (error) {
+    await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(driveData.id), {
+      method: "DELETE", headers: { Authorization: "Bearer " + accessToken },
+    }).catch(() => undefined);
+    throw error;
+  }
+  return item;
+}
+async function downloadEncryptedDocument(userId: string, itemId: string) {
+  if (typeof itemId !== "string" || itemId.length > 80) throw new Error("ID dokumen tidak valid.");
+  const { admin, accessToken } = await driveContext(userId);
+  const { data: item, error } = await admin.from("documents_items")
+    .select("drive_file_id").eq("id", itemId).eq("user_id", userId).maybeSingle();
+  if (error) throw error;
+  if (!item?.drive_file_id) throw new Error("Dokumen tidak ditemukan pada akun ini.");
+  const response = await fetch("https://www.googleapis.com/drive/v3/files/" +
+    encodeURIComponent(item.drive_file_id) + "?alt=media", {
+      headers: { Authorization: "Bearer " + accessToken },
+    });
+  if (!response.ok) throw new Error("File terenkripsi tidak dapat diunduh dari Google Drive.");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.length > 10 * 1024 * 1024 + 64) throw new Error("File melebihi batas ukuran unduhan.");
+  return { encrypted_blob: bytesToB64(bytes) };
+}
+async function deleteEncryptedDocument(userId: string, itemId: string) {
+  if (typeof itemId !== "string" || itemId.length > 80) throw new Error("ID dokumen tidak valid.");
+  const { admin, accessToken } = await driveContext(userId);
+  const { data: item, error } = await admin.from("documents_items")
+    .select("drive_file_id").eq("id", itemId).eq("user_id", userId).maybeSingle();
+  if (error) throw error;
+  if (!item?.drive_file_id) throw new Error("Dokumen tidak ditemukan pada akun ini.");
+  const response = await fetch("https://www.googleapis.com/drive/v3/files/" +
+    encodeURIComponent(item.drive_file_id), {
+      method: "DELETE", headers: { Authorization: "Bearer " + accessToken },
+    });
+  if (!response.ok && response.status !== 404) throw new Error("File di Google Drive gagal dihapus.");
+  const { error: deleteError } = await admin.from("documents_items")
+    .delete().eq("id", itemId).eq("user_id", userId);
+  if (deleteError) throw deleteError;
+  return { deleted: true };
 }
 
 Deno.serve(async (req: Request) => {
@@ -223,6 +346,18 @@ Deno.serve(async (req: Request) => {
       let configured = true;
       try { getGoogleConfig(); await getTokenEncryptionKey(); } catch { configured = false; }
       return json({ connected: Boolean(data), configured, connected_at: data?.connected_at || null, scopes: data?.scopes || [] });
+    }
+    if (action === "upload") {
+      const item = await uploadEncryptedDocument(user.id, payload);
+      return json({ item });
+    }
+    if (action === "download") {
+      const result = await downloadEncryptedDocument(user.id, payload.item_id);
+      return json(result);
+    }
+    if (action === "delete") {
+      const result = await deleteEncryptedDocument(user.id, payload.item_id);
+      return json(result);
     }
     if (action === "disconnect") {
       const { data, error } = await admin.from("documents_google_tokens")

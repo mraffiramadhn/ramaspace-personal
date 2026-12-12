@@ -113,24 +113,7 @@ footer{padding-top:28px;text-align:center;font-size:10px;opacity:.55}
     <div class="metric"><strong>Private</strong><span>Metadata terenkripsi</span></div>
   </div>
   <div class="card" style="margin-bottom:14px">
-  <div class="card" style="margin-bottom:14px">
-    <div class="eyebrow">VAULT SECURITY</div><h2 style="margin-top:6px">Recovery Key</h2>
-    <p>Recovery Key lama hilang? Buat pengganti dengan memverifikasi password dan PIN Documents. Dokumen dan kunci vault utama tidak berubah.</p>
-    <div id="rotateRecoveryForm">
-      <div class="form-grid">
-        <div class="field"><label for="rotatePassword">Password Documents saat ini</label><input id="rotatePassword" type="password" autocomplete="current-password"></div>
-        <div class="field"><label for="rotatePin">PIN Documents saat ini</label><input id="rotatePin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
-      </div>
-      <div class="actions"><button class="secondary" id="generateRecoveryReplacement" type="button">Verifikasi & Buat Key Baru</button></div>
-    </div>
-    <div id="rotateRecoveryConfirmPanel" class="hidden">
-      <p class="note warning">Simpan Recovery Key baru di tempat aman. Key ini hanya akan ditampilkan pada tahap ini.</p>
-      <div class="key-display" id="replacementRecoveryDisplay"></div>
-      <div class="field"><label for="replacementRecoveryConfirm">Ketik ulang Recovery Key baru untuk mengonfirmasi</label><input id="replacementRecoveryConfirm" type="text" autocomplete="off" spellcheck="false"></div>
-      <div class="actions"><button class="primary" id="saveRecoveryReplacement" type="button">Simpan Recovery Key Baru</button><button class="secondary" id="cancelRecoveryReplacement" type="button">Batal</button></div>
-    </div>
-    <p id="rotateRecoveryMessage" class="message" role="status"></p>
-  </div>
+  
     <div class="eyebrow">GOOGLE DRIVE CONNECTION</div><h2 style="margin-top:6px">Penyimpanan terenkripsi</h2>
     <p>Integrasi Google Drive belum diaktifkan. File belum dapat diunggah atau diunduh sampai OAuth Google dan layanan token server-side dikonfigurasi. Tidak ada file yang akan dikirim tanpa enkripsi.</p>
     <div class="status" id="googleStatus"><span class="dot" style="background:var(--orange)"></span> Memeriksa koneksi Google Drive…</div>
@@ -171,7 +154,7 @@ const panels=['loadingCard','signedOutCard','setupCard','recoveryCard','unlockCa
 const show=id=>panels.forEach(p=>$(p).classList.toggle('hidden',p!==id));
 const encoder=new TextEncoder(),decoder=new TextDecoder();
 const ITERATIONS=600000;
-let user=null,vaultRecord=null,vaultKey=null,setupDraft=null,recoveryDraft=null,recoveryRotationDraft=null,unlocked=false;
+let user=null,vaultRecord=null,vaultKey=null,setupDraft=null,recoveryDraft=null,unlocked=false;
 function randomBytes(n){return crypto.getRandomValues(new Uint8Array(n))}
 function b64(bytes){let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s)}
 function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
@@ -271,7 +254,7 @@ async function saveDocument(){
   }catch(e){message('uploadMessage',e.message||'Dokumen gagal disimpan.')}
   finally{setBusy(btn,false)}
 }
-function lockNow(){vaultKey=null;unlocked=false;recoveryRotationDraft=null;['rotatePassword','rotatePin','replacementRecoveryConfirm'].forEach(id=>{if($(id))$(id).value=''});if($('replacementRecoveryDisplay'))$('replacementRecoveryDisplay').textContent='';if($('rotateRecoveryConfirmPanel'))$('rotateRecoveryConfirmPanel').classList.add('hidden');['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
+function lockNow(){vaultKey=null;unlocked=false;['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
 $('themeToggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;localStorage.setItem('ramaspace-doc-theme',next)});
 document.documentElement.dataset.theme=localStorage.getItem('ramaspace-doc-theme')||'dark';
 $('beginSetup').addEventListener('click',()=>{try{const creds=validateSetup();const recoveryKey=base32(randomBytes(24));setupDraft={...creds,recoveryKey};$('recoveryKeyDisplay').textContent=recoveryKey;$('recoveryConfirm').value='';message('setupMessage','');show('recoveryCard')}catch(e){message('setupMessage',e.message)}});
@@ -281,57 +264,6 @@ $('unlockVault').addEventListener('click',async()=>{const btn=$('unlockVault');s
 $('showRecover').addEventListener('click',()=>show('recoverCard'));
 $('cancelRecover').addEventListener('click',()=>{['recoverKey','newPassword','newPassword2','newPin','newPin2'].forEach(id=>$(id).value='');show('unlockCard')});
 $('recoverVault').addEventListener('click',async()=>{const btn=$('recoverVault');setBusy(btn,true);try{const recovery=normalizeRecovery($('recoverKey').value),p=$('newPassword').value,p2=$('newPassword2').value,pin=$('newPin').value,pin2=$('newPin2').value;if(!recovery)throw Error('Masukkan Recovery Key.');if(p.length<12)throw Error('Password baru minimal 12 karakter.');if(p!==p2)throw Error('Konfirmasi password baru belum cocok.');if(!/^\d{6}$/.test(pin)||pin!==pin2)throw Error('PIN baru harus terdiri dari 6 digit dan kedua isian harus cocok.');const recoveryWrappingKey=await deriveAesKey(recovery,unb64(vaultRecord.recovery_salt));const raw=await unwrapRaw(vaultRecord.recovery_wrapped_data_key,vaultRecord.recovery_wrapped_data_key_iv,recoveryWrappingKey);const replacement=await makeWrappedRecord(raw,p,pin,recovery);const {error}=await supabase.from('documents_vaults').update(replacement).eq('user_id',user.id);raw.fill(0);if(error)throw error;vaultRecord=await loadVault();$('recoverKey').value='';$('newPassword').value='';$('newPassword2').value='';$('newPin').value='';$('newPin2').value='';message('recoverMessage','Kredensial berhasil diperbarui. Silakan masuk dengan password dan PIN baru.',true);show('unlockCard')}catch(e){message('recoverMessage','Pemulihan gagal: '+(e.message||'Recovery Key atau data tidak valid.'))}finally{setBusy(btn,false)}});
-$('generateRecoveryReplacement').addEventListener('click',async()=>{
-  const btn=$('generateRecoveryReplacement');setBusy(btn,true);message('rotateRecoveryMessage','Memverifikasi password dan PIN…');
-  let raw=null;
-  try{
-    if(!unlocked||!vaultKey||!vaultRecord)throw Error('Vault harus dalam keadaan terbuka.');
-    const password=$('rotatePassword').value,pin=$('rotatePin').value;
-    if(password.length<12)throw Error('Masukkan password Documents saat ini.');
-    if(!/^\d{6}$/.test(pin))throw Error('PIN harus tepat 6 digit.');
-    const passwordWrappingKey=await deriveAesKey(password,unb64(vaultRecord.kdf_salt),vaultRecord.kdf_iterations);
-    raw=await unwrapRaw(vaultRecord.wrapped_data_key,vaultRecord.wrapped_data_key_iv,passwordWrappingKey);
-    const expected=await pinVerifier(raw,pin,unb64(vaultRecord.pin_salt));
-    if(!equalText(expected,vaultRecord.pin_verifier))throw Error('Password atau PIN tidak cocok.');
-    const newKey=base32(randomBytes(24));
-    const salt=randomBytes(16),wrappingKey=await deriveAesKey(normalizeRecovery(newKey),salt);
-    const wrapped=await wrapRaw(raw,wrappingKey);
-    recoveryRotationDraft={key:newKey,salt:b64(salt),cipher:wrapped.cipher,iv:wrapped.iv};
-    $('replacementRecoveryDisplay').textContent=newKey;
-    $('replacementRecoveryConfirm').value='';
-    $('rotateRecoveryConfirmPanel').classList.remove('hidden');
-    message('rotateRecoveryMessage','Verifikasi berhasil. Simpan key baru, lalu ketik ulang untuk mengonfirmasi.',true);
-  }catch(e){recoveryRotationDraft=null;message('rotateRecoveryMessage',e.message||'Tidak dapat membuat Recovery Key baru.')}
-  finally{if(raw)raw.fill(0);setBusy(btn,false)}
-});
-$('saveRecoveryReplacement').addEventListener('click',async()=>{
-  const btn=$('saveRecoveryReplacement');setBusy(btn,true);
-  try{
-    if(!unlocked||!recoveryRotationDraft)throw Error('Buat Recovery Key baru terlebih dahulu.');
-    if(normalizeRecovery($('replacementRecoveryConfirm').value)!==normalizeRecovery(recoveryRotationDraft.key))throw Error('Konfirmasi Recovery Key belum cocok.');
-    const {error}=await supabase.from('documents_vaults').update({
-      recovery_salt:recoveryRotationDraft.salt,
-      recovery_wrapped_data_key:recoveryRotationDraft.cipher,
-      recovery_wrapped_data_key_iv:recoveryRotationDraft.iv,
-      recovery_confirmed_at:new Date().toISOString(),
-      updated_at:new Date().toISOString()
-    }).eq('user_id',user.id);
-    if(error)throw error;
-    const newKey=recoveryRotationDraft.key;
-    vaultRecord=await loadVault();
-    recoveryRotationDraft=null;
-    $('rotatePassword').value='';$('rotatePin').value='';$('replacementRecoveryConfirm').value='';
-    $('replacementRecoveryDisplay').textContent=newKey;
-    $('replacementRecoveryConfirm').parentElement.classList.add('hidden');
-    $('saveRecoveryReplacement').disabled=true;
-    $('cancelRecoveryReplacement').classList.add('hidden');
-    message('rotateRecoveryMessage','Recovery Key baru berhasil disimpan. Salin dan simpan sekarang. Jangan tutup atau kunci vault sebelum key tersimpan aman.',true);
-  }catch(e){message('rotateRecoveryMessage',e.message||'Recovery Key baru gagal disimpan.')}
-  finally{setBusy(btn,false)}
-});
-$('cancelRecoveryReplacement').addEventListener('click',()=>{
-  recoveryRotationDraft=null;$('rotatePassword').value='';$('rotatePin').value='';$('replacementRecoveryConfirm').value='';$('replacementRecoveryDisplay').textContent='';$('rotateRecoveryConfirmPanel').classList.add('hidden');message('rotateRecoveryMessage','Pembuatan Recovery Key baru dibatalkan.');
-});
 $('addDocument').addEventListener('click',saveDocument);
 $('lockVault').addEventListener('click',lockNow);
 async function googleAction(action,extra={}){const {data,error}=await supabase.functions.invoke('documents-google-oauth',{body:{action,...extra}});if(error)throw error;if(data?.error)throw Error(data.error);return data}

@@ -60,6 +60,9 @@ export function initPersonalSecurity(supabase) {
         <button class="rs-key" type="button" data-digit="7">7</button><button class="rs-key" type="button" data-digit="8">8</button><button class="rs-key" type="button" data-digit="9">9</button>
         <button class="rs-key rs-key-muted" type="button" data-action="clear" aria-label="Hapus semua">Hapus</button><button class="rs-key" type="button" data-digit="0">0</button><button class="rs-key rs-key-muted" type="button" data-action="backspace" aria-label="Hapus satu angka">⌫</button>
       </div>
+      <div id="rsCaptchaWrap" hidden style="display:grid;justify-content:center;margin:12px 0">
+        <div id="rsCaptcha"></div>
+      </div>
       <div class="rs-actions">
         <button id="rsPasskey" class="rs-action" type="button">Gunakan Passkey</button>
         <button id="rsRegisterPasskey" class="rs-action" type="button">Daftarkan Passkey</button>
@@ -73,6 +76,48 @@ export function initPersonalSecurity(supabase) {
     const keypad = $("rsKeypad"), dots = [...$("rsPinDots").children];
     let pinEnabled = false, locked = false, busy = false, lastTouch = 0;
     let pinBuffer = "", setupStage = "create", firstPin = "";
+    let captchaToken = "", captchaWidgetId = null, captchaLoading = null;
+
+    async function ensureTurnstile() {
+      if (window.turnstile) return window.turnstile;
+      if (!captchaLoading) captchaLoading = new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[data-rama-turnstile]');
+        if (existing) {
+          existing.addEventListener("load", () => resolve(window.turnstile), { once: true });
+          existing.addEventListener("error", () => reject(new Error("CAPTCHA tidak dapat dimuat.")), { once: true });
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true; script.defer = true; script.dataset.ramaTurnstile = "1";
+        script.onload = () => window.turnstile ? resolve(window.turnstile) : reject(new Error("CAPTCHA belum siap."));
+        script.onerror = () => reject(new Error("CAPTCHA tidak dapat dimuat."));
+        document.head.appendChild(script);
+      });
+      return captchaLoading;
+    }
+    async function preparePasskeyCaptcha() {
+      $("rsCaptchaWrap").hidden = false;
+      if (!captchaWidgetId) {
+        const turnstile = await ensureTurnstile();
+        captchaWidgetId = turnstile.render($("rsCaptcha"), {
+          sitekey: "0x4AAAAAAGi07q70VpvkcDTf",
+          theme: "auto",
+          size: "normal",
+          callback: token => { captchaToken = token; message("Verifikasi berhasil. Silakan pilih Passkey.", true); },
+          "expired-callback": () => { captchaToken = ""; message("Verifikasi kedaluwarsa. Silakan ulangi."); },
+          "error-callback": () => { captchaToken = ""; message("Verifikasi CAPTCHA gagal. Coba muat ulang."); }
+        });
+      }
+      if (!captchaToken) {
+        message("Selesaikan verifikasi CAPTCHA terlebih dahulu, lalu tekan Gunakan Passkey.");
+        return null;
+      }
+      const token = captchaToken;
+      captchaToken = "";
+      try { window.turnstile.reset(captchaWidgetId); } catch {}
+      return token;
+    }
 
     async function pinRequest(action, pin) {
       const { data, error } = await supabase.functions.invoke("personal-pin-security", { body: { action, ...(pin ? { pin } : {}) } });
@@ -215,7 +260,9 @@ export function initPersonalSecurity(supabase) {
     });
     primary.onclick = async () => run(async () => {
       if (!supabase.auth.signInWithPasskey) throw new Error("Passkey belum tersedia di browser ini.");
-      const { data, error } = await supabase.auth.signInWithPasskey();
+      const captchaToken = await preparePasskeyCaptcha();
+      if (!captchaToken) return;
+      const { data, error } = await supabase.auth.signInWithPasskey({ options: { captchaToken } });
       if (error) throw error;
       if (data?.user?.id !== user.id) {
         await supabase.auth.signOut();

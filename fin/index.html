@@ -414,7 +414,8 @@ body.feature-modal-open{overflow:hidden}
 
 <div class="name-picker-backdrop" id="namePickerBackdrop" hidden aria-hidden="true"><div class="name-picker-card" role="dialog" aria-modal="true" aria-labelledby="namePickerTitle"><div class="name-picker-head"><div><div class="name-picker-kicker">RamaSpace Finance</div><div class="name-picker-title" id="namePickerTitle">Pilih nama</div></div><button type="button" class="name-picker-close" id="closeNamePicker" aria-label="Tutup">×</button></div><div class="name-picker-options" id="namePickerOptions"></div></div></div>
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.105.0';
+import { initPersonalSecurity } from '/security.js';
 (() => {
  const root=document.documentElement,toggle=document.getElementById('themeToggle'),meta=document.querySelector('meta[name="theme-color"]');
  const apply=theme=>{const dark=theme==='dark';root.dataset.theme=dark?'dark':'light';toggle.textContent=dark?'☀':'☾';toggle.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');toggle.setAttribute('aria-pressed',String(dark));if(meta)meta.content=dark?'#303841':'#EFE8DD'};
@@ -503,7 +504,7 @@ document.querySelectorAll('form').forEach(form=>form.addEventListener('reset',()
 const KEY='rama-finance-dashboard-v1';
 const SUPABASE_URL='https://kqsbmiezntzcflxnozhk.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_osCbK-oQHAqQ_kFgncxXNw_ASOvPo6n';
-const supabaseClient=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const supabaseClient=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{experimental:{passkey:true}}});
 const emptyState={assets:[],liabilities:[],transactions:[],goal:{name:'Target tabungan',target:0,current:0}};
 let state=structuredClone(emptyState),currentUser=null,saveQueue=Promise.resolve();
 function normalizeState(x){if(!x||!Array.isArray(x.assets)||!Array.isArray(x.transactions))return structuredClone(emptyState);return {...x,liabilities:Array.isArray(x.liabilities)?x.liabilities:[],goal:x.goal||{name:'Target tabungan',target:0,current:0}}}
@@ -543,7 +544,7 @@ let financeLoadPromise=null;
 async function enterApp(user){
  if(!user?.id)return;
  if(currentUser?.id===user.id&&financeLoadPromise)return financeLoadPromise;
- currentUser=user;document.body.classList.add('authenticated');setDatabaseSignal('weak','Memuat data…');startDatabaseSignalMonitor();
+ currentUser=user;document.body.classList.add('authenticated');initPersonalSecurity(supabaseClient).catch(error=>console.error('RamaSpace security initialization failed:',error));setDatabaseSignal('weak','Memuat data…');startDatabaseSignalMonitor();
  financeLoadPromise=(async()=>{try{await load();document.getElementById('cloudStatus').textContent='Tersimpan di Supabase'}catch(error){
   const detail=String(error?.message||error||'Kesalahan tidak diketahui').slice(0,180);
   setDatabaseSignal('down','Database tidak terhubung');document.getElementById('cloudStatus').textContent='Gagal memuat: '+detail;document.getElementById('cloudStatus').classList.add('signal-down');

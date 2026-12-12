@@ -92,9 +92,32 @@ body.card-wallet-modal-open{overflow:hidden}
 .rs-card-pin-message{min-height:18px;margin-top:13px;font-size:11px;color:#f2b6a9}.rs-card-pin-cancel{width:100%;min-height:43px;margin-top:12px;border:1px solid rgba(145,191,192,.24);border-radius:13px;padding:10px 13px;background:rgba(255,255,255,.055);color:#f1eee8;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer}
 @media(max-height:700px){.rs-card-pin-overlay{padding:10px}.rs-card-pin-card{padding:17px 20px}.rs-card-pin-mark{width:38px;height:38px;margin-bottom:10px}.rs-card-pin-dots{margin:14px 0 16px}.rs-card-pin-keypad{gap:6px 14px}.rs-card-pin-key{min-height:43px}}
 @media(prefers-reduced-motion:no-preference){.rs-card-pin-card{animation:rsCardPinIn .35s cubic-bezier(.2,.8,.2,1) both}@keyframes rsCardPinIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}}
+
+/* Premium Documents launch sequence — visual language aligned with Finance */
+#documentsSplash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#263b46 0%,#17232d 36%,#101820 72%,#0b1118 100%);color:#f1eee8;opacity:1;visibility:visible;transition:opacity .8s cubic-bezier(.22,.7,.18,1),visibility .8s ease}
+#documentsSplash:before,#documentsSplash:after{content:"";position:absolute;pointer-events:none;border-radius:50%;inset:50% auto auto 50%;transform:translate(-50%,-50%)}
+#documentsSplash:before{width:min(78vw,560px);aspect-ratio:1;border:1px solid rgba(118,171,174,.13);box-shadow:0 0 90px rgba(118,171,174,.08),inset 0 0 80px rgba(118,171,174,.035);animation:docSplashHalo 5s ease-in-out infinite}
+#documentsSplash:after{width:min(54vw,360px);aspect-ratio:1;border:1px solid rgba(239,232,221,.08);animation:docSplashHalo 5s 1s ease-in-out infinite reverse}
+#documentsSplash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+#documentsSplash .doc-splash-scene{position:relative;z-index:1;width:min(88vw,520px);display:flex;flex-direction:column;align-items:center;text-align:center}
+#documentsSplash .doc-splash-orbit{position:relative;width:76px;height:76px;margin-bottom:34px;border:1px solid rgba(118,171,174,.38);border-radius:50%;display:grid;place-items:center;animation:docSplashRise 1.15s cubic-bezier(.2,.8,.2,1) both}
+#documentsSplash .doc-splash-orbit:before{content:"";width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#e4f1ed 0%,#76ABAE 30%,rgba(118,171,174,.12) 72%);box-shadow:0 0 28px rgba(118,171,174,.5),0 0 70px rgba(118,171,174,.2);animation:docSplashPulse 2.8s ease-in-out infinite}
+#documentsSplash .doc-splash-orbit:after{content:"";position:absolute;inset:-8px;border:1px solid transparent;border-top-color:rgba(239,232,221,.68);border-right-color:rgba(118,171,174,.38);border-radius:50%;transform:rotate(-32deg);animation:docSplashRotate 5.5s linear infinite}
+#documentsSplash .doc-splash-kicker{font-size:9px;font-weight:700;letter-spacing:.34em;text-transform:uppercase;color:#91bfc0;opacity:0;animation:docSplashTextIn .8s .28s ease forwards}
+#documentsSplash .doc-splash-title{margin:17px 0 0;font-size:clamp(23px,5.4vw,34px);line-height:1.25;font-weight:500;letter-spacing:-.045em;color:#f1eee8;opacity:0;transform:translateY(13px);animation:docSplashTextIn .95s .42s cubic-bezier(.2,.8,.2,1) forwards}
+#documentsSplash .doc-splash-rule{position:relative;width:124px;height:1px;margin-top:27px;overflow:hidden;background:rgba(239,232,221,.12)}
+#documentsSplash .doc-splash-rule:after{content:"";position:absolute;inset:0 auto 0 0;width:42%;background:linear-gradient(90deg,transparent,#9ac8c5,transparent);animation:docSplashSweep 1.8s .45s ease-in-out infinite}
+#documentsSplash .doc-splash-caption{margin-top:16px;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(239,232,221,.43);opacity:0;animation:docSplashTextIn .8s .72s ease forwards}
+@keyframes docSplashTextIn{to{opacity:1;transform:translateY(0)}}
+@keyframes docSplashRise{from{opacity:0;transform:translateY(18px) scale(.88)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes docSplashPulse{0%,100%{transform:scale(.9);filter:brightness(.9)}50%{transform:scale(1.08);filter:brightness(1.2)}}
+@keyframes docSplashRotate{to{transform:rotate(328deg)}}
+@keyframes docSplashHalo{0%,100%{opacity:.42;scale:.96}50%{opacity:1;scale:1.04}}
+@keyframes docSplashSweep{0%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
+@media(prefers-reduced-motion:reduce){#documentsSplash,#documentsSplash:before,#documentsSplash:after,#documentsSplash *{transition:none!important;animation:none!important}#documentsSplash .doc-splash-kicker,#documentsSplash .doc-splash-title,#documentsSplash .doc-splash-caption{opacity:1;transform:none}}
 </style>
 </head>
-<body>
+<body><div id="documentsSplash" aria-hidden="true"><div class="doc-splash-scene"><div class="doc-splash-orbit"></div><div class="doc-splash-kicker">PERSONAL DOCUMENTS</div><div class="doc-splash-title">Your documents,<br>securely in one place.</div><div class="doc-splash-rule"></div><div class="doc-splash-caption">Your personal space</div></div></div>
 <div class="wrap">
 <header class="top">
   <div class="brand"><div class="brand-mark">R</div><div><div class="eyebrow">RamaSpace · Private Space</div><div class="brand-name">Documents</div></div></div>
@@ -661,5 +684,5 @@ window.addEventListener('pagehide',()=>{vaultKey=null;unlocked=false;});window.a
 async function boot(){try{user=await currentUser();if(!user){show('signedOutCard');return}vaultRecord=await loadVault();if(vaultRecord)show('unlockCard');else show('setupCard')}catch(e){show('loadingCard');$('loadingCard').querySelector('p').textContent='Layanan belum dapat dihubungi: '+(e.message||'Coba muat ulang halaman.')}} 
 boot();
 </script>
-</body>
+<script>(()=>{const splash=document.getElementById('documentsSplash');if(!splash)return;const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;const visibleFor=reduced?280:2100;window.setTimeout(()=>{splash.classList.add('is-leaving');window.setTimeout(()=>splash.remove(),reduced?80:520)},visibleFor)})();</script></body>
 </html>

@@ -76,7 +76,7 @@
     const now=new Date(),hour=now.getHours();
     const greeting=hour>=4&&hour<11?'Selamat Pagi,':hour>=11&&hour<15?'Selamat Siang,':hour>=15&&hour<18?'Selamat Sore,':'Selamat Malam,';
     $('#greeting').innerHTML=`${greeting}<br class="hidden sm:block"> Rama!`;
-    $('#today').textContent='Today '+new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'2-digit',year:'numeric'}).format(now);
+    $('#today').textContent=new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'2-digit',year:'numeric'}).format(now);
   }
   function setTheme(theme){
     document.body.dataset.theme=theme;localStorage.setItem('ramaspace-theme',theme);

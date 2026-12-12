@@ -65,6 +65,22 @@ footer{padding-top:28px;text-align:center;font-size:10px;opacity:.55}
 @media(prefers-reduced-motion:reduce){.card-type-menu,.card-type-trigger,.card-type-chevron{transition:none!important}}
 @media(max-width:680px){.wrap{padding:18px 13px 44px}.form-grid,.card-form-grid{grid-template-columns:1fr}.full{grid-column:auto}.grid{grid-template-columns:1fr}.card{border-radius:22px}.hero{margin-top:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.wallet-launcher{width:100%;min-height:82px;display:flex;align-items:center;gap:14px;margin:16px 0;padding:16px 18px!important;text-align:left;background:var(--panel)!important;color:var(--card-text)!important;border:1px solid var(--line)!important;border-radius:19px!important;box-shadow:0 8px 24px rgba(0,0,0,.12);transition:transform .2s,border-color .2s,box-shadow .2s}
+.wallet-launcher:hover{transform:translateY(-2px);border-color:var(--cyan)!important;box-shadow:0 13px 30px rgba(0,0,0,.18)}
+.wallet-launcher-icon{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:15px;background:color-mix(in srgb,var(--cyan) 20%,var(--panel));font-size:23px}
+.wallet-launcher-copy{display:flex;flex:1;flex-direction:column;gap:3px}.wallet-launcher-copy strong{font-size:14px;font-weight:900}.wallet-launcher-copy small{font-size:10px;opacity:.68;font-weight:600}.wallet-launcher-arrow{font-size:20px;color:var(--cyan)}
+.wallet-modal[hidden]{display:none!important}.wallet-modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:clamp(10px,3vw,28px)}
+.wallet-modal-backdrop{position:absolute;inset:0;background:rgba(5,10,18,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.wallet-modal-dialog{position:relative;z-index:1;width:min(100%,900px);max-height:91dvh;overflow-y:auto;overscroll-behavior:contain;padding:clamp(18px,3vw,30px);border:1px solid color-mix(in srgb,var(--cyan) 32%,var(--line));border-radius:26px;background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--cyan) 11%,transparent),transparent 42%),var(--bg);color:var(--text);box-shadow:0 32px 100px rgba(0,0,0,.48);animation:walletReveal .18s ease-out}
+.wallet-modal-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 0 17px;margin:0 0 18px;border-bottom:1px solid color-mix(in srgb,var(--cyan) 24%,var(--line))}
+.wallet-modal-header h2{margin:5px 0 0;font-size:22px;letter-spacing:-.04em}.wallet-modal-close{min-width:42px;min-height:42px;padding:8px!important;border-radius:13px!important}
+.wallet-modal #cardWalletSection{margin:0!important}.wallet-modal #cardWalletSection>.status-row:first-child{display:none}
+body.card-wallet-modal-open{overflow:hidden}
+@keyframes walletReveal{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){.wallet-modal{padding:8px}.wallet-modal-dialog{width:100%;max-height:94dvh;padding:15px;border-radius:20px}.wallet-launcher{min-height:74px;padding:13px!important}.wallet-modal-header{margin-bottom:14px}}
+@media(prefers-reduced-motion:reduce){.wallet-modal-dialog,.wallet-launcher{transition:none!important;animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -155,7 +171,16 @@ footer{padding-top:28px;text-align:center;font-size:10px;opacity:.55}
     <div class="status-row"><div><h2>Arsip dokumen</h2><p>Metadata akan didekripsi hanya di perangkat setelah vault dibuka.</p></div><button class="secondary" id="refreshDocuments">↻ Segarkan</button></div>
     <div id="documentsList" class="empty">Belum ada dokumen. Koneksi Google Drive diperlukan sebelum file dapat ditambahkan.</div>
   </div>
-  <div class="card" id="cardWalletSection" style="margin:14px 0">
+  <button class="wallet-launcher" id="openCardWalletModal" type="button">
+    <span class="wallet-launcher-icon" aria-hidden="true">▣</span>
+    <span class="wallet-launcher-copy"><strong>Card Wallet</strong><small>Kartu pembayaran & identitas tersimpan aman</small></span>
+    <span class="wallet-launcher-arrow" aria-hidden="true">↗</span>
+  </button>
+  <div class="wallet-modal" id="cardWalletModal" hidden>
+    <div class="wallet-modal-backdrop" data-close-card-wallet></div>
+    <div class="wallet-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="cardWalletModalTitle" tabindex="-1">
+      <div class="wallet-modal-header"><div><div class="eyebrow">PRIVATE CARD WALLET</div><h2 id="cardWalletModalTitle">Card Wallet</h2></div><button type="button" class="secondary wallet-modal-close" id="closeCardWalletModal" aria-label="Tutup Card Wallet">✕</button></div>
+        <div class="card" id="cardWalletSection" style="margin:14px 0">
     <div class="status-row"><div><div class="eyebrow">PRIVATE CARD WALLET</div><h2 style="margin-top:6px">Card Wallet</h2><p>Simpan kartu pembayaran dan identitas dengan enkripsi sisi perangkat.</p></div><span class="status" id="cardAccessStatus">Terkunci</span></div>
     <div class="note warning">Setiap sesi lihat/salin memerlukan PIN dan berakhir otomatis setelah 15 detik. CVV/CVC tidak disimpan di sini.</div>
     <div class="card-form-grid">
@@ -187,6 +212,8 @@ footer{padding-top:28px;text-align:center;font-size:10px;opacity:.55}
     <p id="cardMessage" class="message" role="status"></p>
     <div class="status-row" style="margin-top:18px"><h3 style="margin:0">Kartu tersimpan</h3><span class="card-timer" id="cardCountdown"></span></div>
     <div id="cardsList" class="empty">Memuat kartu…</div>
+  </div>
+    </div>
   </div>
   <div class="actions"><button class="secondary" id="lockVault">Kunci Vault</button><button class="secondary" id="logoutAccount">Keluar dari akun RamaSpace</button></div>
 </section>
@@ -438,7 +465,7 @@ async function saveDocument(){
   }catch(e){message('uploadMessage',e.message||'Dokumen gagal disimpan.')}
   finally{setBusy(btn,false)}
 }
-function lockNow(){vaultKey=null;unlocked=false;cardPinKey=null;expireCardAccess();['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
+function lockNow(){closeCardWalletModal();vaultKey=null;unlocked=false;cardPinKey=null;expireCardAccess();['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
 $('themeToggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;localStorage.setItem('ramaspace-doc-theme',next)});
 document.documentElement.dataset.theme=localStorage.getItem('ramaspace-doc-theme')||'dark';
 $('beginSetup').addEventListener('click',()=>{try{const creds=validateSetup();const recoveryKey=base32(randomBytes(24));setupDraft={...creds,recoveryKey};$('recoveryKeyDisplay').textContent=recoveryKey;$('recoveryConfirm').value='';message('setupMessage','');show('recoveryCard')}catch(e){message('setupMessage',e.message)}});
@@ -456,6 +483,14 @@ document.addEventListener('click',event=>{if(!$('cardTypePicker').contains(event
 $('cardTypeTrigger').addEventListener('keydown',event=>{if(event.key==='Escape')closeCardTypeMenu()});
 updateCardFields();
 $('saveCard').addEventListener('click',saveCard);
+
+function closeCardWalletModal(){const modal=$('cardWalletModal');if(!modal||modal.hidden)return;modal.hidden=true;document.body.classList.remove('card-wallet-modal-open');$('openCardWalletModal').focus()}
+function showCardWalletModal(){if(!unlocked){message('cardMessage','Buka Documents Vault terlebih dahulu.');return}const modal=$('cardWalletModal');modal.hidden=false;document.body.classList.add('card-wallet-modal-open');$('closeCardWalletModal').focus()}
+$('openCardWalletModal').addEventListener('click',showCardWalletModal);
+$('closeCardWalletModal').addEventListener('click',closeCardWalletModal);
+document.querySelectorAll('[data-close-card-wallet]').forEach(el=>el.addEventListener('click',closeCardWalletModal));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('cardWalletModal').hidden)closeCardWalletModal()});
+
 $('openCardWallet').addEventListener('click',()=>openCardWallet().catch(e=>message('cardMessage',e.message||'Tidak dapat membuka kartu.')));
 $('lockVault').addEventListener('click',lockNow);
 async function googleAction(action,extra={}){const {data,error}=await supabase.functions.invoke('documents-google-oauth',{body:{action,...extra}});if(error)throw error;if(data?.error)throw Error(data.error);return data}

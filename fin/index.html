@@ -171,6 +171,10 @@ th,td{padding:8px 7px}
 
 
 /* Animated save confirmation */
+#cloudStatus{border:1px solid transparent;transition:border-color .2s ease,box-shadow .2s ease}
+#cloudStatus.signal-good{border:1px solid #22c55e!important}
+#cloudStatus.signal-weak{border:1px solid #eab308!important}
+#cloudStatus.signal-down{border:1px solid #ef4444!important}
 .save-toast{position:fixed;left:50%;bottom:24px;z-index:1200;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 28px);padding:13px 18px 13px 13px;background:var(--panel);color:var(--card-text);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,.25);opacity:0;pointer-events:none;transform:translate(-50%,18px) scale(.96)}
 .save-toast.show{animation:toastPop 2.35s cubic-bezier(.2,.8,.2,1) both}
 .save-toast-icon{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:50%;background:#d9f5e5;color:#147a45;font-size:19px;font-weight:900;transform:scale(.6)}
@@ -475,16 +479,43 @@ function normalizeState(x){if(!x||!Array.isArray(x.assets)||!Array.isArray(x.tra
 function loadLegacyState(){try{return normalizeState(JSON.parse(localStorage.getItem(KEY)))}catch(e){return structuredClone(emptyState)}}
 async function load(){const {data,error}=await supabaseClient.from('fin_user_state').select('state').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;if(data?.state){state=normalizeState(data.state)}else{state=loadLegacyState();await persistState()}const settled=settleMaturedAssets();if(settled)await persistState();render()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&currentUser){const settled=settleMaturedAssets();if(settled)save('Instrumen jatuh tempo berhasil dicairkan')}});
-async function persistState(){if(!currentUser)return;const snapshot=structuredClone(state);saveQueue=saveQueue.then(async()=>{const {error}=await supabaseClient.from('fin_user_state').upsert({user_id:currentUser.id,state:snapshot,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error});await saveQueue;const status=document.getElementById('cloudStatus');if(status)status.textContent='Tersimpan di Supabase'}
-let saveToastTimer=null;function showSaveToast(title='Berhasil disimpan',detail='Perubahan tersimpan dengan aman.'){const toast=document.getElementById('saveToast');if(!toast)return;document.getElementById('saveToastTitle').textContent=title;document.getElementById('saveToastDetail').textContent=detail;toast.classList.remove('show');void toast.offsetWidth;toast.classList.add('show');clearTimeout(saveToastTimer);saveToastTimer=setTimeout(()=>toast.classList.remove('show'),2400)}function save(successMessage=''){render();persistState().then(()=>{if(successMessage)showSaveToast(successMessage,'Data berhasil disimpan ke Supabase.')}).catch(error=>{const status=document.getElementById('cloudStatus');if(status)status.textContent='Gagal menyimpan';console.error('Finance database save failed:',error);alert('Data belum berhasil disimpan ke Supabase. Periksa koneksi lalu coba lagi.')})}
+function setDatabaseSignal(level,label){
+ const status=document.getElementById('cloudStatus');if(!status)return;
+ status.classList.remove('signal-good','signal-weak','signal-down');
+ status.classList.add(level==='good'?'signal-good':level==='weak'?'signal-weak':'signal-down');
+ if(label)status.textContent=label;
+}
+async function checkDatabaseSignal(){
+ if(!currentUser)return;
+ if(!navigator.onLine){setDatabaseSignal('down','Database terputus');return}
+ const started=performance.now();
+ try{
+  const {error}=await supabaseClient.from('fin_user_state').select('user_id').eq('user_id',currentUser.id).maybeSingle();
+  if(error)throw error;
+  const latency=performance.now()-started;
+  setDatabaseSignal(latency>1800?'weak':'good',latency>1800?'Koneksi database lemah':'Tersimpan di Supabase');
+ }catch(error){
+  console.warn('Finance database connection check failed:',error);
+  setDatabaseSignal('down','Database tidak terhubung');
+ }
+}
+window.addEventListener('online',checkDatabaseSignal);
+window.addEventListener('offline',()=>setDatabaseSignal('down','Database terputus'));
+let databaseSignalTimer=null;
+function startDatabaseSignalMonitor(){
+ if(databaseSignalTimer)clearInterval(databaseSignalTimer);
+ checkDatabaseSignal();databaseSignalTimer=setInterval(checkDatabaseSignal,30000);
+}
+async function persistState(){if(!currentUser)return;const snapshot=structuredClone(state),startedAt=performance.now();saveQueue=saveQueue.then(async()=>{const {error}=await supabaseClient.from('fin_user_state').upsert({user_id:currentUser.id,state:snapshot,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error});await saveQueue;const elapsed=performance.now()-startedAt;setDatabaseSignal(elapsed>1800?'weak':'good',elapsed>1800?'Tersimpan • Koneksi lemah':'Tersimpan di Supabase')}
+let saveToastTimer=null;function showSaveToast(title='Berhasil disimpan',detail='Perubahan tersimpan dengan aman.'){const toast=document.getElementById('saveToast');if(!toast)return;document.getElementById('saveToastTitle').textContent=title;document.getElementById('saveToastDetail').textContent=detail;toast.classList.remove('show');void toast.offsetWidth;toast.classList.add('show');clearTimeout(saveToastTimer);saveToastTimer=setTimeout(()=>toast.classList.remove('show'),2400)}function save(successMessage=''){render();persistState().then(()=>{if(successMessage)showSaveToast(successMessage,'Data berhasil disimpan ke Supabase.')}).catch(error=>{const status=document.getElementById('cloudStatus');if(status){status.textContent='Gagal menyimpan';status.classList.remove('signal-good','signal-weak');status.classList.add('signal-down')}console.error('Finance database save failed:',error);alert('Data belum berhasil disimpan ke Supabase. Periksa koneksi lalu coba lagi.')})}
 let financeLoadPromise=null;
 async function enterApp(user){
  if(!user?.id)return;
  if(currentUser?.id===user.id&&financeLoadPromise)return financeLoadPromise;
- currentUser=user;document.body.classList.add('authenticated');document.getElementById('cloudStatus').textContent='Memuat data…';
+ currentUser=user;document.body.classList.add('authenticated');setDatabaseSignal('weak','Memuat data…');startDatabaseSignalMonitor();
  financeLoadPromise=(async()=>{try{await load();document.getElementById('cloudStatus').textContent='Tersimpan di Supabase'}catch(error){
   const detail=String(error?.message||error||'Kesalahan tidak diketahui').slice(0,180);
-  document.getElementById('cloudStatus').textContent='Gagal memuat: '+detail;
+  setDatabaseSignal('down','Database tidak terhubung');document.getElementById('cloudStatus').textContent='Gagal memuat: '+detail;document.getElementById('cloudStatus').classList.add('signal-down');
   console.error('Finance load/render failed:',error);
   alert('Data Finance gagal ditampilkan. Detail: '+detail+'. Data di Supabase tidak dihapus. Muat ulang halaman setelah koneksi stabil.');
  }finally{financeLoadPromise=null}})();

@@ -16,7 +16,7 @@ function json(data: unknown, status = 200, origin = APP_ORIGIN) {
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": origin,
       "Vary": "Origin",
-      "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+      "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
     },
   });
@@ -179,7 +179,7 @@ Deno.serve(async (req: Request) => {
       status: 204,
       headers: {
         "Access-Control-Allow-Origin": APP_ORIGIN,
-        "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+        "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
         "Access-Control-Allow-Methods": "POST, OPTIONS",
         "Vary": "Origin",
       },
@@ -220,7 +220,9 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await admin.from("documents_google_tokens")
         .select("user_id,connected_at,scopes").eq("user_id", user.id).maybeSingle();
       if (error) throw error;
-      return json({ connected: Boolean(data), connected_at: data?.connected_at || null, scopes: data?.scopes || [] });
+      let configured = true;
+      try { getGoogleConfig(); await getTokenEncryptionKey(); } catch { configured = false; }
+      return json({ connected: Boolean(data), configured, connected_at: data?.connected_at || null, scopes: data?.scopes || [] });
     }
     if (action === "disconnect") {
       const { data, error } = await admin.from("documents_google_tokens")

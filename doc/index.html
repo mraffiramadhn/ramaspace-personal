@@ -259,7 +259,7 @@ body.card-wallet-modal-open{overflow:hidden}
       <div class="field full"><label for="cardNotes">Catatan (opsional)</label><input id="cardNotes" maxlength="300"></div>
     </div>
     <p style="font-size:10px;opacity:.7">Foto akan dikompresi lalu dienkripsi sebelum disimpan. Hindari mengunggah foto yang memperlihatkan CVV/CVC.</p>
-    <div class="actions"><button class="primary" id="saveCard" type="button">Enkripsi & Simpan Kartu</button><button class="secondary" id="openCardWallet" type="button">↻ Perbarui daftar kartu</button></div>
+    <div class="actions"><button class="primary" id="saveCard" type="button">Enkripsi & Simpan Kartu</button><button class="secondary hidden" id="cancelCardEdit" type="button">Batalkan edit</button><button class="secondary" id="openCardWallet" type="button">↻ Perbarui daftar kartu</button></div>
     <p id="cardMessage" class="message" role="status"></p>
     <div class="status-row" style="margin-top:18px"><h3 style="margin:0">Kartu tersimpan</h3><span class="card-timer" id="cardCountdown"></span></div>
     <div id="cardsList" class="empty">Memuat kartu…</div>
@@ -281,7 +281,7 @@ const panels=['loadingCard','signedOutCard','setupCard','recoveryCard','unlockCa
 const show=id=>panels.forEach(p=>$(p).classList.toggle('hidden',p!==id));
 const encoder=new TextEncoder(),decoder=new TextDecoder();
 const ITERATIONS=600000;
-let user=null,vaultRecord=null,vaultKey=null,setupDraft=null,recoveryDraft=null,unlocked=false,cardPinKey=null,cardAccessTimer=null,cardCountdownInterval=null,cardAccessUntil=0,cardClipboardValue=null;
+let user=null,vaultRecord=null,vaultKey=null,setupDraft=null,recoveryDraft=null,unlocked=false,cardPinKey=null,cardAccessTimer=null,cardCountdownInterval=null,cardAccessUntil=0,cardClipboardValue=null,editingCardId=null,editingCardOriginalData=null;
 function randomBytes(n){return crypto.getRandomValues(new Uint8Array(n))}
 function b64(bytes){let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s)}
 function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
@@ -429,7 +429,7 @@ async function renderDecryptedCards(selectedId){
       const photos=document.createElement('div');
       for(const [label,src] of [['Depan',data.photoFront],['Belakang',data.photoBack]])if(src){const wrap=document.createElement('div');const cap=document.createElement('p');cap.textContent='Foto '+label;const img=document.createElement('img');img.src=src;img.alt='Foto kartu '+label;wrap.append(cap,img);photos.appendChild(wrap)}
       card.appendChild(photos);
-      const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Hapus kartu';del.style.marginTop='10px';del.addEventListener('click',async()=>{if(Date.now()>cardAccessUntil)return expireCardAccess();if(!confirm('Hapus kartu ini secara permanen?'))return;const {error}=await supabase.from('documents_cards').delete().eq('id',row.id).eq('user_id',user.id);if(error){message('cardMessage','Gagal menghapus kartu: '+error.message);return}await loadCards();expireCardAccess()});card.appendChild(del);
+      const edit=document.createElement('button');edit.type='button';edit.className='primary';edit.textContent='Edit detail kartu';edit.style.marginTop='10px';edit.style.marginRight='8px';edit.addEventListener('click',()=>beginCardEdit(row.id).catch(e=>message('cardMessage',e.message||'Tidak dapat memulai edit kartu.')));card.appendChild(edit);\n      const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Hapus kartu';del.style.marginTop='10px';del.addEventListener('click',async()=>{if(Date.now()>cardAccessUntil)return expireCardAccess();if(!confirm('Hapus kartu ini secara permanen?'))return;const {error}=await supabase.from('documents_cards').delete().eq('id',row.id).eq('user_id',user.id);if(error){message('cardMessage','Gagal menghapus kartu: '+error.message);return}await loadCards();expireCardAccess()});card.appendChild(del);
       root.appendChild(card);
     }catch{const err=document.createElement('p');err.textContent='Satu kartu tidak dapat didekripsi.';root.appendChild(err)}
   }
@@ -483,23 +483,44 @@ async function openCardDetails(cardId){
   cardAccessTimer=setTimeout(expireCardAccess,15000);
   cardCountdownInterval=setInterval(()=>{const left=Math.max(0,Math.ceil((cardAccessUntil-Date.now())/1000));$('cardCountdown').textContent=left+' detik';if(!left)expireCardAccess()},250);
 }
+async function beginCardEdit(cardId){
+  if(!unlocked||!vaultKey)throw Error('Buka vault terlebih dahulu.');
+  const row=(window.__rsCardRows||[]).find(item=>item.id===cardId);if(!row)throw Error('Kartu tidak ditemukan.');
+  const pin=await requestCardPin();if(pin===null)return;
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(row.encrypted_payload_iv)},vaultKey,unb64(row.encrypted_payload));
+  const data=JSON.parse(decoder.decode(plain));
+  editingCardId=row.id;editingCardOriginalData=data;
+  $('cardType').value=row.card_type;updateCardFields();
+  $('cardTitle').value=data.title||'';$('cardHolder').value=data.holder||'';$('cardIssuer').value=data.issuer||'';$('cardNetwork').value=data.network||'';$('cardNumber').value=data.number||'';$('cardExpiry').value=data.expiry||'';$('cardIssueDate').value=data.issueDate||'';$('cardExpiryDate').value=data.expiryDate||'';$('cardNotes').value=data.notes||'';
+  $('cardPhotoFront').value='';$('cardPhotoBack').value='';
+  $('saveCard').textContent='Enkripsi & Simpan Perubahan';$('cancelCardEdit').classList.remove('hidden');
+  expireCardAccess();
+  $('cardTitle').scrollIntoView({behavior:'smooth',block:'center'});
+  message('cardMessage','Mode edit aktif. Perubahan akan dienkripsi ulang setelah disimpan.',true);
+}
+function resetCardEditor(){
+  editingCardId=null;editingCardOriginalData=null;
+  ['cardTitle','cardHolder','cardIssuer','cardNetwork','cardNumber','cardExpiry','cardIssueDate','cardExpiryDate','cardNotes','cardPhotoFront','cardPhotoBack'].forEach(id=>$(id).value='');
+  $('cardType').value='payment';updateCardFields();$('saveCard').textContent='Enkripsi & Simpan Kartu';$('cancelCardEdit').classList.add('hidden');
+}
 async function saveCard(){
   const btn=$('saveCard');setBusy(btn,true,'Mengenkripsi…');
   try{
     if(!unlocked||!vaultKey)throw Error('Buka vault terlebih dahulu.');
     const type=$('cardType').value,title=$('cardTitle').value.trim(),holder=$('cardHolder').value.trim(),number=$('cardNumber').value.trim();
     if(!title||!holder||!number)throw Error('Nama kartu, pemegang, dan nomor wajib diisi.');
-    const photoFront=await readCardPhoto($('cardPhotoFront').files?.[0]),photoBack=await readCardPhoto($('cardPhotoBack').files?.[0]);
+    const photoFront=(await readCardPhoto($('cardPhotoFront').files?.[0]))??editingCardOriginalData?.photoFront??null,photoBack=(await readCardPhoto($('cardPhotoBack').files?.[0]))??editingCardOriginalData?.photoBack??null;
     const payload={title,holder,number,photoFront,photoBack,notes:$('cardNotes').value.trim()};
     if(type==='payment'){
       payload.issuer=$('cardIssuer').value.trim();payload.network=$('cardNetwork').value.trim();payload.expiry=$('cardExpiry').value.trim();
       if(payload.expiry&&!/^(0[1-9]|1[0-2])\/\d{2}$/.test(payload.expiry))throw Error('Masa berlaku gunakan format MM/YY.');
     }else{payload.issueDate=$('cardIssueDate').value;payload.expiryDate=$('cardExpiryDate').value}
     const iv=randomBytes(12),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},vaultKey,encoder.encode(JSON.stringify(payload)));
-    const {error}=await supabase.from('documents_cards').insert({user_id:user.id,card_type:type,encrypted_payload:b64(new Uint8Array(cipher)),encrypted_payload_iv:b64(iv)});
-    if(error)throw error;
-    ['cardTitle','cardHolder','cardIssuer','cardNetwork','cardNumber','cardExpiry','cardIssueDate','cardExpiryDate','cardNotes','cardPhotoFront','cardPhotoBack'].forEach(id=>$(id).value='');
-    message('cardMessage','Kartu berhasil dienkripsi dan disimpan.',true);await loadCards();
+    const record={user_id:user.id,card_type:type,encrypted_payload:b64(new Uint8Array(cipher)),encrypted_payload_iv:b64(iv)};
+    const result=editingCardId?await supabase.from('documents_cards').update(record).eq('id',editingCardId).eq('user_id',user.id):await supabase.from('documents_cards').insert(record);
+    if(result.error)throw result.error;
+    const wasEditing=Boolean(editingCardId);resetCardEditor();
+    message('cardMessage',wasEditing?'Detail kartu berhasil diperbarui dan dienkripsi ulang.':'Kartu berhasil dienkripsi dan disimpan.',true);await loadCards();
   }catch(e){message('cardMessage',e.message||'Kartu gagal disimpan.')}
   finally{setBusy(btn,false)}
 }
@@ -584,7 +605,7 @@ document.querySelectorAll('.card-type-option').forEach(option=>option.addEventLi
 document.addEventListener('click',event=>{if(!$('cardTypePicker').contains(event.target))closeCardTypeMenu()});
 $('cardTypeTrigger').addEventListener('keydown',event=>{if(event.key==='Escape')closeCardTypeMenu()});
 updateCardFields();
-$('saveCard').addEventListener('click',saveCard);
+$('saveCard').addEventListener('click',saveCard);\n$('cancelCardEdit').addEventListener('click',()=>{resetCardEditor();message('cardMessage','Edit kartu dibatalkan.',true)});
 
 function closeCardWalletModal(){const modal=$('cardWalletModal');if(!modal||modal.hidden)return;modal.hidden=true;document.body.classList.remove('card-wallet-modal-open');$('openCardWalletModal').focus()}
 function showCardWalletModal(){if(!unlocked){message('cardMessage','Buka Documents Vault terlebih dahulu.');return}const modal=$('cardWalletModal');modal.hidden=false;document.body.classList.add('card-wallet-modal-open');$('closeCardWalletModal').focus()}

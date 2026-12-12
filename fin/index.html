@@ -4,7 +4,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 
 <meta name="theme-color" content="#303841">
-<link rel="icon" type="image/png" href="../favicon-fin.png">
+<meta name="application-name" content="Finance — RamaSpace">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finance">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" sizes="512x512" href="../favicon-fin.png">
+<link rel="apple-touch-icon" sizes="512x512" href="../favicon-fin.png">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>Finance — Personal Dashboard</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -701,4 +707,12 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_IN'&&session?.user&&currentUser?.id!==session.user.id)enterApp(session.user);
   if(event==='SIGNED_OUT'){currentUser=null;document.body.classList.remove('authenticated');window.location.replace('/');}
 });
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .catch(error => console.error('Finance service worker registration failed:', error));
+  });
+}
 </script></body></html>

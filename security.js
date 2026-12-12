@@ -93,7 +93,7 @@ export function initPersonalSecurity(supabase) {
         const a = $("rsPinOne").value, b = $("rsPinTwo").value;
         if (!/^\d{6}$/.test(a)) return message("PIN harus terdiri dari 6 angka.");
         if (a !== b) return message("Konfirmasi PIN belum sama.");
-        await run(async () => { await pinRequest("set", a); pinEnabled = true; renderUnlock(); setActivity(); setLocked(false); });
+        await run(async () => { await pinRequest("set", a); pinEnabled = true; renderUnlock(); setActivity(); setLocked(true); message("PIN tersimpan. Kamu bisa mendaftarkan Passkey atau langsung membuka aplikasi."); });
       };
     }
     function renderUnlock() {

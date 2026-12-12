@@ -64,11 +64,23 @@ button:hover,a.secondary:hover{transform:translateY(-2px);box-shadow:0 6px 16px 
 @media(max-width:780px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}}
 @media(max-width:420px){.wrap{padding:20px 12px 40px}.card{padding:14px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.grid{gap:9px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+body:not(.authenticated) .wrap>header,body:not(.authenticated) .wrap>.notice,body:not(.authenticated) .wrap>section:not(#authGate){display:none!important}#authGate[hidden]{display:none!important}
 </style>
 </head>
 <body><main class="wrap">
-<header class="top"><div><div class="eyebrow">Personal finance</div><h1>Finance Dashboard</h1><p class="sub">Catat pemasukan, pengeluaran, saldo aset, dan perkembangan keuangan pribadi.</p></div><div id="cloudBar"><a class="secondary" href="/" aria-label="Kembali ke RamaSpace">Home</a><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" aria-pressed="true">☀</button><span class="pill">LocalStorage aktif</span></div></header>
-<div class="notice"><strong>Penyimpanan lokal:</strong> seluruh data Finance tersimpan di LocalStorage browser pada perangkat ini. Data tidak otomatis tersinkron ke perangkat lain. Ekspor cadangan JSON secara berkala dan hindari menyimpan nomor rekening lengkap atau informasi rahasia.</div>
+<section id="authGate" class="card" style="max-width:460px;margin:8vh auto 24px">
+  <div class="eyebrow">RamaSpace · Private Finance</div>
+  <h1 style="font-size:26px;margin:8px 0">Masuk ke Finance</h1>
+  <p class="small">Data keuangan tersimpan di Supabase dan hanya dapat diakses oleh akun yang masuk.</p>
+  <form id="authForm" style="margin-top:18px">
+    <div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required placeholder="email@example.com"></div>
+    <div class="field" style="margin-top:10px"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="Minimal 8 karakter"></div>
+    <div class="actions"><button type="submit" id="authSubmit">Masuk</button><button type="button" class="secondary" id="authSignup">Buat akun</button></div>
+    <p id="authMessage" class="small" role="status"></p>
+  </form>
+</section>
+<header class="top"><div><div class="eyebrow">Personal finance</div><h1>Finance Dashboard</h1><p class="sub">Catat pemasukan, pengeluaran, saldo aset, dan perkembangan keuangan pribadi.</p></div><div id="cloudBar"><a class="secondary" href="/" aria-label="Kembali ke RamaSpace">Home</a><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" aria-pressed="true">☀</button><span class="pill" id="cloudStatus">Menghubungkan database…</span><button class="secondary" id="signOutBtn" type="button">Keluar</button></div></header>
+<div class="notice"><strong>Database tersinkron:</strong> data Finance disimpan di Supabase. Gunakan tombol ekspor untuk membuat cadangan pribadi secara berkala.</div>
 <section class="grid" aria-label="Ringkasan">
 <div class="card"><div class="metric-label">Total aset + reimburse</div><div class="metric" id="totalAssets">Rp0</div><div class="metric-note">Aset tercatat ditambah reimburse yang belum dibayar</div></div>
 <div class="card"><div class="metric-label">Total kewajiban</div><div class="metric" id="totalLiabilities">Rp0</div><div class="metric-note">Utang atau kewajiban tercatat</div></div>
@@ -127,7 +139,8 @@ button:hover,a.secondary:hover{transform:translateY(-2px);box-shadow:0 6px 16px 
 <div class="actions"><button class="danger" id="resetBtn" type="button">Hapus semua data lokal</button></div>
 <footer class="footer">Finance Dashboard • Data disimpan secara lokal di browser ini. Ekspor cadangan secara berkala. Dashboard ini alat pencatatan sederhana, bukan aplikasi bank atau penasihat investasi.</footer>
 </main>
-<script>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 (() => {
  const root=document.documentElement,toggle=document.getElementById('themeToggle'),meta=document.querySelector('meta[name="theme-color"]');
  const apply=theme=>{const dark=theme==='dark';root.dataset.theme=dark?'dark':'light';toggle.textContent=dark?'☀':'☾';toggle.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');toggle.setAttribute('aria-pressed',String(dark));if(meta)meta.content=dark?'#303841':'#EFE8DD'};
@@ -136,10 +149,18 @@ button:hover,a.secondary:hover{transform:translateY(-2px);box-shadow:0 6px 16px 
  toggle.addEventListener('click',()=>{const next=root.dataset.theme==='dark'?'light':'dark';apply(next);try{localStorage.setItem('ramaspace-theme',next)}catch(e){}});
 })();
 const KEY='rama-finance-dashboard-v1';
+const SUPABASE_URL='https://kqsbmiezntzcflxnozhk.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_osCbK-oQHAqQ_kFgncxXNw_ASOvPo6n';
+const supabaseClient=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const emptyState={assets:[],liabilities:[],transactions:[],goal:{name:'Target tabungan',target:0,current:0}};
-let state=load();
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.assets)&&Array.isArray(x.transactions)){if(!Array.isArray(x.liabilities))x.liabilities=[];if(!x.goal)x.goal={name:'Target tabungan',target:0,current:0};return x}}catch(e){}return structuredClone(emptyState)}
-function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+let state=structuredClone(emptyState),currentUser=null,saveQueue=Promise.resolve();
+function normalizeState(x){if(!x||!Array.isArray(x.assets)||!Array.isArray(x.transactions))return structuredClone(emptyState);return {...x,liabilities:Array.isArray(x.liabilities)?x.liabilities:[],goal:x.goal||{name:'Target tabungan',target:0,current:0}}}
+function loadLegacyState(){try{return normalizeState(JSON.parse(localStorage.getItem(KEY)))}catch(e){return structuredClone(emptyState)}}
+async function load(){const {data,error}=await supabaseClient.from('fin_user_state').select('state').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;if(data?.state){state=normalizeState(data.state)}else{state=loadLegacyState();await persistState()}render()}
+async function persistState(){if(!currentUser)return;const snapshot=structuredClone(state);saveQueue=saveQueue.then(async()=>{const {error}=await supabaseClient.from('fin_user_state').upsert({user_id:currentUser.id,state:snapshot,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error});await saveQueue;const status=document.getElementById('cloudStatus');if(status)status.textContent='Tersimpan di Supabase'}
+function save(){render();persistState().catch(error=>{const status=document.getElementById('cloudStatus');if(status)status.textContent='Gagal menyimpan';console.error('Finance database save failed:',error);alert('Data belum berhasil disimpan ke Supabase. Periksa koneksi lalu coba lagi.')})}
+async function enterApp(user){currentUser=user;document.body.classList.add('authenticated');document.getElementById('authGate').hidden=true;document.getElementById('cloudStatus').textContent='Memuat data…';try{await load();document.getElementById('cloudStatus').textContent='Tersimpan di Supabase'}catch(error){document.getElementById('cloudStatus').textContent='Database bermasalah';document.getElementById('authMessage').textContent='Gagal memuat data: '+error.message;document.getElementById('authGate').hidden=false;document.body.classList.remove('authenticated')}}
+
 function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function rupiah(n){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -214,5 +235,12 @@ document.getElementById('importBtn').addEventListener('click',()=>document.getEl
 document.getElementById('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const incoming=JSON.parse(await f.text());if(!incoming||!Array.isArray(incoming.assets)||!Array.isArray(incoming.transactions))throw new Error('Format cadangan tidak cocok');if(!confirm('Impor akan mengganti data lokal saat ini. Pastikan kamu sudah mengekspor cadangan terbaru. Lanjutkan?'))return;state={assets:incoming.assets,liabilities:Array.isArray(incoming.liabilities)?incoming.liabilities:[],transactions:incoming.transactions,goal:incoming.goal||{name:'Target tabungan',target:0,current:0}};save();alert('Cadangan berhasil diimpor.')}catch(err){alert('File tidak dapat diimpor. Pastikan file berasal dari cadangan Finance Dashboard.')}finally{e.target.value=''}});
 document.getElementById('csvBtn').addEventListener('click',()=>{const rows=[['Tanggal','Jenis','Kategori','Sumber dana','Nominal','Catatan'],...state.transactions.map(t=>[t.date,t.type==='income'?'Pemasukan':'Pengeluaran',t.category,t.assetName||(state.assets.find(a=>a.id===t.assetId)||{}).name||'',t.amount,t.note])];download('finance-transaksi.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')});
 document.getElementById('resetBtn').addEventListener('click',()=>{if(confirm('Yakin hapus semua aset, transaksi, dan target yang tersimpan di browser ini? Tindakan ini tidak bisa dibatalkan.')){state=structuredClone(emptyState);save()}});
-render();
+
+const authForm=document.getElementById('authForm');
+authForm.addEventListener('submit',async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value;const msg=document.getElementById('authMessage');msg.textContent='Memproses…';const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error){msg.textContent='Gagal masuk: '+error.message;return}await enterApp(data.user)});
+document.getElementById('authSignup').addEventListener('click',async()=>{const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value,msg=document.getElementById('authMessage');if(!email||password.length<8){msg.textContent='Isi email dan password minimal 8 karakter.';return}msg.textContent='Membuat akun…';const {data,error}=await supabaseClient.auth.signUp({email,password});if(error){msg.textContent='Gagal membuat akun: '+error.message;return}if(data.session&&data.user){msg.textContent='Akun berhasil dibuat.';await enterApp(data.user)}else{msg.textContent='Akun dibuat. Periksa email untuk konfirmasi, lalu masuk.'}});
+document.getElementById('signOutBtn').addEventListener('click',async()=>{await supabaseClient.auth.signOut();currentUser=null;state=structuredClone(emptyState);document.body.classList.remove('authenticated');document.getElementById('authGate').hidden=false;document.getElementById('authMessage').textContent='Kamu sudah keluar.'});
+supabaseClient.auth.getSession().then(({data,error})=>{if(error){document.getElementById('authMessage').textContent=error.message;return}if(data.session?.user)enterApp(data.session.user);else document.getElementById('cloudStatus').textContent='Belum masuk'});
+supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session?.user&&currentUser?.id!==session.user.id)enterApp(session.user);if(event==='SIGNED_OUT'){currentUser=null;document.body.classList.remove('authenticated');document.getElementById('authGate').hidden=false}});
+
 </script></body></html>

@@ -217,6 +217,59 @@ body.feature-modal-open{overflow:hidden}
 .floating-select-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--panel) 86%,var(--bg));color:var(--card-text);text-align:left;font-weight:700}
 .floating-select-trigger .trigger-placeholder{opacity:.62;font-weight:500}.floating-select-trigger .trigger-chevron{color:var(--cyan);font-size:17px}
 @media(prefers-reduced-motion:reduce){.name-picker-backdrop,.name-picker-card{transition:none!important}}
+
+/* Unified premium treatment for every Finance feature popup */
+.feature-modal{padding:clamp(10px,3vw,30px);background:rgba(5,10,18,.12)}
+.feature-modal-backdrop{background:rgba(5,10,18,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.feature-modal-dialog{
+  width:min(100%,1120px);max-height:min(91dvh,940px);padding:clamp(18px,3vw,32px);
+  border:1px solid color-mix(in srgb,var(--cyan) 32%,var(--line));border-radius:28px;
+  background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--cyan) 11%,transparent),transparent 42%),var(--bg);
+  box-shadow:0 32px 100px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.055);
+  scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--cyan) 55%,transparent) transparent;
+}
+.feature-modal-header{top:calc(-1 * clamp(18px,3vw,32px));padding:8px 0 18px;margin-bottom:20px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid color-mix(in srgb,var(--cyan) 24%,var(--line))}
+.feature-modal-header h2{font-size:clamp(20px,2.4vw,25px);font-weight:800;letter-spacing:-.045em}
+.feature-modal-close{width:42px;height:42px;border-radius:14px!important;background:color-mix(in srgb,var(--panel) 12%,var(--bg))!important;color:var(--text)!important;border:1px solid color-mix(in srgb,var(--cyan) 28%,var(--line))!important;font-size:17px!important}
+.feature-modal .feature-panel{gap:16px;align-items:start}
+.feature-modal .feature-panel>.card,
+.feature-modal .feature-panel.card{
+  padding:clamp(17px,2.2vw,25px);border-radius:22px;
+  border:1px solid color-mix(in srgb,var(--cyan) 21%,var(--line));
+  background:linear-gradient(145deg,color-mix(in srgb,var(--panel) 97%,white 3%),var(--panel));
+  box-shadow:0 12px 30px rgba(0,0,0,.13),inset 0 1px 0 rgba(255,255,255,.32);
+}
+.feature-modal .section-title{display:flex;align-items:center;gap:10px;margin:0 0 17px;font-size:clamp(16px,2vw,19px);letter-spacing:-.035em}
+.feature-modal .section-title:before{content:"";width:4px;height:21px;flex:0 0 4px;border-radius:9px;background:linear-gradient(180deg,var(--orange),var(--cyan))}
+.feature-modal .small{line-height:1.65}
+.feature-modal .form-grid{gap:13px}
+.feature-modal .field{gap:7px}
+.feature-modal .field label{font-size:11px!important;letter-spacing:.025em}
+.feature-modal input,.feature-modal select,.feature-modal textarea{
+  min-height:46px!important;padding:11px 14px!important;border-radius:13px!important;
+  border:1px solid color-mix(in srgb,var(--card-text) 16%,transparent);
+  background:color-mix(in srgb,var(--panel) 88%,var(--bg));transition:border-color .2s,box-shadow .2s,transform .2s;
+}
+.feature-modal input:focus,.feature-modal select:focus,.feature-modal textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px color-mix(in srgb,var(--cyan) 20%,transparent)}
+.feature-modal .actions{gap:9px;margin-top:16px}
+.feature-modal .actions button,.feature-modal form button[type="submit"]{min-height:42px;border-radius:13px!important;padding:10px 16px!important}
+.feature-modal button.secondary{border-color:color-mix(in srgb,var(--cyan) 24%,var(--line))!important}
+.feature-modal .table-wrap{border:1px solid color-mix(in srgb,var(--cyan) 20%,var(--line));border-radius:15px;overflow:auto;background:color-mix(in srgb,var(--bg) 22%,transparent)}
+.feature-modal table{white-space:nowrap}
+.feature-modal th{background:color-mix(in srgb,var(--cyan) 9%,var(--panel));opacity:.82}
+.feature-modal td,.feature-modal th{border-bottom:1px solid color-mix(in srgb,var(--card-text) 10%,transparent)}
+.feature-modal .progress{height:10px;border:1px solid color-mix(in srgb,var(--cyan) 20%,transparent);background:color-mix(in srgb,var(--card-text) 12%,var(--panel))}
+.feature-modal .empty{padding:16px;border:1px dashed color-mix(in srgb,var(--cyan) 28%,var(--line));border-radius:13px;text-align:center}
+@media(max-width:600px){
+ .feature-modal{padding:8px}
+ .feature-modal-dialog{max-height:94dvh;padding:16px;border-radius:21px}
+ .feature-modal-header{top:-16px;padding:5px 0 14px;margin-bottom:15px}
+ .feature-modal .feature-panel{gap:11px}
+ .feature-modal .feature-panel>.card,.feature-modal .feature-panel.card{padding:15px;border-radius:17px}
+ .feature-modal .form-grid{gap:10px}
+ .feature-modal input,.feature-modal select,.feature-modal textarea{min-height:43px!important}
+}
+
 </style>
 </head>
 <body><div class="save-toast" id="saveToast" role="status" aria-live="polite"><span class="save-toast-icon">✓</span><span><strong id="saveToastTitle">Berhasil disimpan</strong><small id="saveToastDetail">Perubahan tersimpan dengan aman.</small></span></div><main class="wrap">

@@ -16,9 +16,9 @@ export async function initPersonalSecurity(supabase) {
       #ramaSecurityLayer .rs-kicker{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#91bfc0;font-weight:800}
       #ramaSecurityLayer h2{font-size:25px;line-height:1.2;letter-spacing:-.045em;margin:10px 0 8px;font-weight:800}
       #ramaSecurityLayer p{font-size:12px;line-height:1.7;color:rgba(241,238,232,.68);margin:0 0 20px}
-      #ramaSecurityLayer input{width:100%;min-height:54px;padding:12px 15px;border:1px solid rgba(145,191,192,.28);border-radius:14px;background:rgba(255,255,255,.055);color:#fff;font:700 20px/1.2 inherit;letter-spacing:.32em;text-align:center;outline:none}
+      #ramaSecurityLayer input{width:100%;min-height:54px;padding:12px 15px;border:1px solid rgba(145,191,192,.28);border-radius:14px;background:rgba(255,255,255,.055);color:#fff;font-family:inherit;font-size:20px;font-weight:700;line-height:1.2;letter-spacing:.32em;text-align:center;outline:none}
       #ramaSecurityLayer input:focus{border-color:#91bfc0;box-shadow:0 0 0 3px rgba(118,171,174,.16)}
-      #ramaSecurityLayer button{width:100%;min-height:46px;border:1px solid rgba(145,191,192,.28);border-radius:13px;padding:11px 14px;background:#76ABAE;color:#10202a;font:800 12px inherit;cursor:pointer;margin-top:10px}
+      #ramaSecurityLayer button{width:100%;min-height:46px;border:1px solid rgba(145,191,192,.28);border-radius:13px;padding:11px 14px;background:#76ABAE;color:#10202a;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;margin-top:10px}
       #ramaSecurityLayer button.rs-secondary{background:rgba(255,255,255,.055);color:#f1eee8}
       #ramaSecurityLayer button:disabled{opacity:.55;cursor:wait}
       #ramaSecurityLayer .rs-message{min-height:18px;margin-top:12px;font-size:11px;color:#f2b6a9}
@@ -149,7 +149,6 @@ export async function initPersonalSecurity(supabase) {
       const elapsed = Date.now() - activityTime();
       if (elapsed >= LOCK_AFTER) setLocked(true);
     }, 1000);
-    window.addEventListener("pagehide", () => { if (!locked) setActivity(); });
   })();
   return window.__ramaPersonalSecurityReady;
 }

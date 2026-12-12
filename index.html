@@ -142,7 +142,6 @@
 
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.105.0';
-import { initPersonalSecurity } from '/security.js?v=passkey-invisible-5';
 const SUPABASE_URL='https://kqsbmiezntzcflxnozhk.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_osCbK-oQHAqQ_kFgncxXNw_ASOvPo6n';
 const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{experimental:{passkey:true}}});
@@ -150,7 +149,7 @@ window.ramaSupabase=supabase;
 let portalCaptchaToken='',portalWidgetId=null;
 const gate=document.getElementById('portalAuthGate'),app=document.getElementById('app'),footer=document.getElementById('portalFooter'),signOut=document.getElementById('portalSignOut'),message=document.getElementById('portalAuthMessage');
 function showPortal(user){
-  if(user){gate.hidden=true;app.hidden=false;footer.hidden=false;signOut.hidden=false;if(!window.__ramaPersonalSecurityReady)initPersonalSecurity(supabase).catch(error=>console.error('RamaSpace security initialization failed:',error));}
+  if(user){gate.hidden=true;app.hidden=false;footer.hidden=false;signOut.hidden=false;}
   else{gate.hidden=false;app.hidden=true;footer.hidden=true;signOut.hidden=true;}
 }
 function resetPortalCaptcha(){portalCaptchaToken='';if(portalWidgetId!==null&&window.turnstile)window.turnstile.reset(portalWidgetId);}

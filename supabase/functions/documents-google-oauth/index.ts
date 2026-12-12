@@ -225,20 +225,32 @@ async function uploadEncryptedDocument(userId: string, payload: any) {
     throw new Error("Ukuran file terenkripsi tidak valid (maksimal 10 MB).");
   }
   const metadataBytes = b64ToBytes(payload.encrypted_metadata);
-  if (metadataBytes.length > 64 * 1024) throw new Error("Metadata terlalu besar.");
+  const metadataIv = b64ToBytes(payload.encrypted_metadata_iv);
+  if (metadataBytes.length < 16 || metadataBytes.length > 64 * 1024 || metadataIv.length !== 12) {
+    throw new Error("Metadata terenkripsi tidak valid.");
+  }
   const { admin, tokenRow, accessToken } = await driveContext(userId);
   const folderId = await ensureDriveFolder(admin, { ...tokenRow, user_id: userId }, accessToken);
-  const form = new FormData();
-  form.append("metadata", new Blob([JSON.stringify({
+  const boundary = "rs_" + crypto.randomUUID().replaceAll("-", "");
+  const driveMetadata = JSON.stringify({
     name: "rs_" + crypto.randomUUID() + ".rsdoc",
     mimeType: "application/octet-stream",
     parents: [folderId],
-  })], { type: "application/json" }));
-  form.append("file", new Blob([encryptedBytes], { type: "application/octet-stream" }), "document.rsdoc");
+  });
+  const multipartBody = new Blob([
+    "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n",
+    driveMetadata,
+    "\r\n--" + boundary + "\r\nContent-Type: application/octet-stream\r\n\r\n",
+    encryptedBytes,
+    "\r\n--" + boundary + "--",
+  ]);
   const driveResponse = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
     method: "POST",
-    headers: { Authorization: "Bearer " + accessToken },
-    body: form,
+    headers: {
+      Authorization: "Bearer " + accessToken,
+      "Content-Type": "multipart/related; boundary=" + boundary,
+    },
+    body: multipartBody,
   });
   const driveData = await driveResponse.json();
   if (!driveResponse.ok || !driveData.id) {
@@ -271,6 +283,8 @@ async function downloadEncryptedDocument(userId: string, itemId: string) {
       headers: { Authorization: "Bearer " + accessToken },
     });
   if (!response.ok) throw new Error("File terenkripsi tidak dapat diunduh dari Google Drive.");
+  const declaredLength = Number(response.headers.get("Content-Length") || 0);
+  if (declaredLength > 10 * 1024 * 1024 + 64) throw new Error("File melebihi batas ukuran unduhan.");
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.length > 10 * 1024 * 1024 + 64) throw new Error("File melebihi batas ukuran unduhan.");
   return { encrypted_blob: bytesToB64(bytes) };

@@ -7,7 +7,11 @@ export function initPersonalSecurity(supabase) {
   window.__ramaPersonalSecurityReady = (async () => {
     const userResult = await supabase.auth.getUser();
     const user = userResult.data?.user;
-    if (!user) return;
+    if (!user) {
+      await supabase.auth.signOut();
+      window.location.replace("/");
+      return;
+    }
     const style = document.createElement("style");
     style.textContent = `
       #ramaSecurityLayer{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 35%,#263b46 0%,#17232d 48%,#0b1118 100%);color:#f1eee8;font-family:inherit}

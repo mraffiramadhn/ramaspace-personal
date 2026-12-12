@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.105.0";
+import { withSupabase } from "npm:@supabase/server@1.10.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const APP_ORIGIN = "https://personal.ramaspace.my.id";
@@ -39,29 +39,6 @@ function randomState() {
 async function sha256(value: string) {
   return bytesToB64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
 }
-function getPublishableKey() {
-  const map = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
-  if (map) {
-    try { const parsed = JSON.parse(map); if (parsed.default) return parsed.default; } catch { /* fallback */ }
-  }
-  const legacy = Deno.env.get("SUPABASE_ANON_KEY");
-  if (legacy) return legacy;
-  throw new Error("Supabase publishable key is not configured.");
-}
-function getSecretKey() {
-  const map = Deno.env.get("SUPABASE_SECRET_KEYS");
-  if (map) {
-    try { const parsed = JSON.parse(map); if (parsed.default) return parsed.default; } catch { /* fallback */ }
-  }
-  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (legacy) return legacy;
-  throw new Error("Supabase backend secret key is not configured.");
-}
-function getAdmin() {
-  return createClient(SUPABASE_URL, getSecretKey(), {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
 function getTokenEncryptionKey() {
   const raw = Deno.env.get("DOCUMENTS_TOKEN_ENCRYPTION_KEY");
   if (!raw) throw new Error("Documents token encryption key is not configured.");
@@ -93,20 +70,7 @@ function getGoogleConfig() {
   if (redirectUri !== expected) throw new Error("GOOGLE_REDIRECT_URI does not match the Documents OAuth callback URL.");
   return { clientId, clientSecret, redirectUri };
 }
-async function authenticatedUser(req: Request) {
-  const authorization = req.headers.get("Authorization") || "";
-  const match = authorization.match(/^Bearer\s+(.+)$/i);
-  if (!match) throw new Error("Authentication required.");
-  const token = match[1];
-  const client = createClient(SUPABASE_URL, getPublishableKey(), {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: "Bearer " + token } },
-  });
-  const { data, error } = await client.auth.getUser(token);
-  if (error || !data.user) throw new Error("RamaSpace session is invalid or expired.");
-  return data.user;
-}
-async function callback(req: Request) {
+async function callback(req: Request, admin: any) {
   const url = new URL(req.url);
   const googleError = url.searchParams.get("error");
   if (googleError) return redirect(APP_RETURN + "?google=cancelled");
@@ -115,7 +79,6 @@ async function callback(req: Request) {
   if (!code || !state || state.length > 256) return redirect(APP_RETURN + "?google=invalid");
   try {
     const stateHash = await sha256(state);
-    const admin = getAdmin();
     const { data: stateRow, error: stateError } = await admin
       .from("documents_google_oauth_states")
       .delete()
@@ -172,8 +135,7 @@ async function callback(req: Request) {
 }
 
 
-async function driveContext(userId: string) {
-  const admin = getAdmin();
+async function driveContext(userId: string, admin: any) {
   const { data: tokenRow, error } = await admin.from("documents_google_tokens")
     .select("encrypted_refresh_token,refresh_token_iv,drive_folder_id")
     .eq("user_id", userId).maybeSingle();
@@ -196,7 +158,7 @@ async function driveContext(userId: string) {
   }
   return { admin, tokenRow, accessToken: tokenData.access_token as string };
 }
-async function ensureDriveFolder(admin: ReturnType<typeof getAdmin>, tokenRow: any, accessToken: string) {
+async function ensureDriveFolder(admin: any, tokenRow: any, accessToken: string) {
   if (tokenRow.drive_folder_id) return tokenRow.drive_folder_id as string;
   const response = await fetch("https://www.googleapis.com/drive/v3/files?fields=id", {
     method: "POST",
@@ -214,7 +176,7 @@ async function ensureDriveFolder(admin: ReturnType<typeof getAdmin>, tokenRow: a
   if (error) throw error;
   return data.id as string;
 }
-async function uploadEncryptedDocument(userId: string, payload: any) {
+async function uploadEncryptedDocument(userId: string, payload: any, admin: any) {
   if (typeof payload.encrypted_blob !== "string" || typeof payload.encrypted_metadata !== "string" ||
       typeof payload.encrypted_metadata_iv !== "string") throw new Error("Data dokumen terenkripsi tidak lengkap.");
   if (payload.encrypted_blob.length > 14_000_000 || payload.encrypted_metadata.length > 100_000) {
@@ -229,7 +191,7 @@ async function uploadEncryptedDocument(userId: string, payload: any) {
   if (metadataBytes.length < 16 || metadataBytes.length > 64 * 1024 || metadataIv.length !== 12) {
     throw new Error("Metadata terenkripsi tidak valid.");
   }
-  const { admin, tokenRow, accessToken } = await driveContext(userId);
+  const { tokenRow, accessToken } = await driveContext(userId, admin);
   const folderId = await ensureDriveFolder(admin, { ...tokenRow, user_id: userId }, accessToken);
   const boundary = "rs_" + crypto.randomUUID().replaceAll("-", "");
   const driveMetadata = JSON.stringify({
@@ -271,7 +233,7 @@ async function uploadEncryptedDocument(userId: string, payload: any) {
   }
   return item;
 }
-async function downloadEncryptedDocument(userId: string, itemId: string) {
+async function downloadEncryptedDocument(userId: string, itemId: string, admin: any) {
   if (typeof itemId !== "string" || itemId.length > 80) throw new Error("ID dokumen tidak valid.");
   const { admin, accessToken } = await driveContext(userId);
   const { data: item, error } = await admin.from("documents_items")
@@ -289,7 +251,7 @@ async function downloadEncryptedDocument(userId: string, itemId: string) {
   if (bytes.length > 10 * 1024 * 1024 + 64) throw new Error("File melebihi batas ukuran unduhan.");
   return { encrypted_blob: bytesToB64(bytes) };
 }
-async function deleteEncryptedDocument(userId: string, itemId: string) {
+async function deleteEncryptedDocument(userId: string, itemId: string, admin: any) {
   if (typeof itemId !== "string" || itemId.length > 80) throw new Error("ID dokumen tidak valid.");
   const { admin, accessToken } = await driveContext(userId);
   const { data: item, error } = await admin.from("documents_items")
@@ -307,7 +269,7 @@ async function deleteEncryptedDocument(userId: string, itemId: string) {
   return { deleted: true };
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withSupabase({ auth: ["user", "none"] }, async (req: Request, ctx: any) => {
   const url = new URL(req.url);
   if (req.method === "OPTIONS") {
     const origin = req.headers.get("Origin") || "";
@@ -322,22 +284,23 @@ Deno.serve(async (req: Request) => {
       },
     });
   }
-  if (url.pathname.endsWith("/callback") && req.method === "GET") return callback(req);
+  if (url.pathname.endsWith("/callback") && req.method === "GET") return callback(req, ctx.supabaseAdmin);
   const origin = req.headers.get("Origin") || "";
   if (origin !== APP_ORIGIN) return json({ error: "Origin not allowed." }, 403);
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
   try {
-    const user = await authenticatedUser(req);
+    if (ctx.authMode !== "user" || !ctx.userClaims?.id) return json({ error: "Silakan masuk ke RamaSpace terlebih dahulu." }, 401);
+    const userId = ctx.userClaims.id as string;
+    const admin = ctx.supabaseAdmin;
     const payload = await req.json().catch(() => ({}));
     const action = payload?.action;
-    const admin = getAdmin();
     if (action === "start") {
       const { clientId, redirectUri } = getGoogleConfig();
       const state = randomState();
       const stateHash = await sha256(state);
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
       const { error } = await admin.from("documents_google_oauth_states").insert({
-        state_hash: stateHash, user_id: user.id, expires_at: expiresAt,
+        state_hash: stateHash, user_id: userId, expires_at: expiresAt,
       });
       if (error) throw error;
       const authUrl = new URL(GOOGLE_AUTH);
@@ -355,22 +318,22 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "status") {
       const { data, error } = await admin.from("documents_google_tokens")
-        .select("user_id,connected_at,scopes").eq("user_id", user.id).maybeSingle();
+        .select("user_id,connected_at,scopes").eq("user_id", userId).maybeSingle();
       if (error) throw error;
       let configured = true;
       try { getGoogleConfig(); await getTokenEncryptionKey(); } catch { configured = false; }
       return json({ connected: Boolean(data), configured, connected_at: data?.connected_at || null, scopes: data?.scopes || [] });
     }
     if (action === "upload") {
-      const item = await uploadEncryptedDocument(user.id, payload);
+      const item = await uploadEncryptedDocument(userId, payload, admin);
       return json({ item });
     }
     if (action === "download") {
-      const result = await downloadEncryptedDocument(user.id, payload.item_id);
+      const result = await downloadEncryptedDocument(userId, payload.item_id, admin);
       return json(result);
     }
     if (action === "delete") {
-      const result = await deleteEncryptedDocument(user.id, payload.item_id);
+      const result = await deleteEncryptedDocument(userId, payload.item_id, admin);
       return json(result);
     }
     if (action === "disconnect") {
@@ -401,4 +364,4 @@ Deno.serve(async (req: Request) => {
     console.error("Documents Google OAuth request error:", message);
     return json({ error: status === 401 ? "Silakan masuk kembali ke RamaSpace." : message }, status);
   }
-});
+}));

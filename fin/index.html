@@ -66,8 +66,6 @@ button:hover,a.secondary:hover{transform:translateY(-2px);box-shadow:0 6px 16px 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 body:not(.authenticated) .wrap>header,body:not(.authenticated) .wrap>.notice,body:not(.authenticated) .wrap>section:not(#authGate){display:none!important}#authGate[hidden]{display:none!important}
 </style>
-<script>window.onFinanceTurnstileLoad=window.onFinanceTurnstileLoad||function(){}</script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onFinanceTurnstileLoad&render=explicit" async defer></script>
 </head>
 <body><main class="wrap">
 <section id="authGate" class="card" style="max-width:460px;margin:8vh auto 24px">
@@ -241,6 +239,7 @@ document.getElementById('resetBtn').addEventListener('click',()=>{if(confirm('Ya
 
 let financeCaptchaToken='',financeTurnstileWidgetId=null,financeTurnstileReady=false;
 window.onFinanceTurnstileLoad=()=>{financeTurnstileReady=true;financeTurnstileWidgetId=window.turnstile.render('#financeTurnstile',{sitekey:'0x4AAAAAAGi07q70VpvkcDTf',action:'finance_auth',callback:token=>{financeCaptchaToken=token;document.getElementById('authMessage').textContent='Verifikasi berhasil. Silakan lanjutkan.'},'expired-callback':()=>{financeCaptchaToken='';document.getElementById('authMessage').textContent='Verifikasi kedaluwarsa. Silakan verifikasi kembali.'},'error-callback':()=>{financeCaptchaToken='';document.getElementById('authMessage').textContent='Verifikasi gagal dimuat. Muat ulang halaman.'}})};
+const turnstileScript=document.createElement('script');turnstileScript.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onFinanceTurnstileLoad&render=explicit';turnstileScript.async=true;turnstileScript.defer=true;document.head.appendChild(turnstileScript);
 function resetFinanceCaptcha(){financeCaptchaToken='';if(financeTurnstileReady&&financeTurnstileWidgetId!==null)window.turnstile.reset(financeTurnstileWidgetId)}
 async function getFinanceCaptchaToken(){if(!financeCaptchaToken){document.getElementById('authMessage').textContent='Selesaikan verifikasi keamanan terlebih dahulu.';return null}const token=financeCaptchaToken;financeCaptchaToken='';return token}
 const authForm=document.getElementById('authForm');

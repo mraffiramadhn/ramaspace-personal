@@ -12,7 +12,7 @@
   "theme_color": "#303841",
   "icons": [
     {
-      "src": "../favicon-fin.png",
+      "src": "../finspace-logo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

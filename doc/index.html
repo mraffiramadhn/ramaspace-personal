@@ -178,7 +178,7 @@ const panels=['loadingCard','signedOutCard','setupCard','recoveryCard','unlockCa
 const show=id=>panels.forEach(p=>$(p).classList.toggle('hidden',p!==id));
 const encoder=new TextEncoder(),decoder=new TextDecoder();
 const ITERATIONS=600000;
-let user=null,vaultRecord=null,vaultKey=null,setupDraft=null,recoveryDraft=null,unlocked=false,cardPinKey=null,cardAccessTimer=null,cardAccessUntil=0,cardClipboardValue=null;
+let user=null,vaultRecord=null,vaultKey=null,setupDraft=null,recoveryDraft=null,unlocked=false,cardPinKey=null,cardAccessTimer=null,cardCountdownInterval=null,cardAccessUntil=0,cardClipboardValue=null;
 function randomBytes(n){return crypto.getRandomValues(new Uint8Array(n))}
 function b64(bytes){let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s)}
 function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
@@ -259,6 +259,7 @@ function clearCardAccess(){
 }
 function expireCardAccess(){
   if(cardAccessTimer){clearTimeout(cardAccessTimer);cardAccessTimer=null}
+  if(cardCountdownInterval){clearInterval(cardCountdownInterval);cardCountdownInterval=null}
   cardAccessUntil=0;$('cardCountdown').textContent='';$('cardAccessStatus').textContent='Terkunci';
   $('cardsList').className='empty';$('cardsList').textContent=(window.__rsCardRows||[]).length?(window.__rsCardRows.length+' kartu tersimpan. Sesi 15 detik berakhir.'):'Belum ada kartu tersimpan.';
 }
@@ -281,9 +282,11 @@ async function renderDecryptedCards(){
   const root=$('cardsList');root.className='';root.replaceChildren();
   const rows=window.__rsCardRows||[];
   for(const row of rows){
+    if(Date.now()>cardAccessUntil){expireCardAccess();return}
     try{
       const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(row.encrypted_payload_iv)},vaultKey,unb64(row.encrypted_payload));
       const data=JSON.parse(decoder.decode(plain));
+      if(Date.now()>cardAccessUntil){expireCardAccess();return}
       const card=document.createElement('article');card.className='card-entry';
       const heading=document.createElement('h3');heading.textContent=data.title||'Kartu tanpa nama';card.appendChild(heading);
       const kind=document.createElement('p');kind.textContent=row.card_type==='payment'?'Kartu pembayaran':'Kartu identitas';card.appendChild(kind);
@@ -291,6 +294,12 @@ async function renderDecryptedCards(){
       if(data.issuer)card.appendChild(cardFieldRow('Bank / penerbit',data.issuer,false));
       if(data.network)card.appendChild(cardFieldRow('Jaringan',data.network,false));
       card.appendChild(cardFieldRow('Nomor',data.number,true));
+      if(row.card_type==='payment'){
+        const cvvWrap=document.createElement('div');cvvWrap.className='card-data-row';cvvWrap.style.marginTop='9px';
+        const cvv=document.createElement('input');cvv.type='password';cvv.inputMode='numeric';cvv.maxLength=4;cvv.autocomplete='off';cvv.placeholder='CVV sementara · tidak disimpan';cvv.setAttribute('aria-label','CVV sementara');cvv.style.maxWidth='190px';cvv.style.padding='9px';cvv.style.borderRadius='10px';
+        const cvvCopy=document.createElement('button');cvvCopy.type='button';cvvCopy.className='secondary';cvvCopy.textContent='Salin CVV';cvvCopy.addEventListener('click',async()=>{if(!/^\\d{3,4}$/.test(cvv.value)){message('cardMessage','Masukkan CVV 3–4 digit hanya untuk disalin sementara.');return}const temporary=cvv.value;cvv.value='';try{await copyCardValue(temporary)}catch(e){message('cardMessage',e.message||'Gagal menyalin CVV.')}});
+        cvvWrap.append(cvv,cvvCopy);card.appendChild(cvvWrap);
+      }
       if(data.expiry)card.appendChild(cardFieldRow('Masa berlaku',data.expiry,true));
       if(data.issueDate)card.appendChild(cardFieldRow('Tanggal diterbitkan',data.issueDate,true));
       if(data.expiryDate)card.appendChild(cardFieldRow('Tanggal kedaluwarsa',data.expiryDate,true));
@@ -312,11 +321,13 @@ async function openCardWallet(){
   const candidate=await pinVerifierWithKey(cardPinKey,pin);
   if(!equalText(candidate,vaultRecord.pin_verifier))throw Error('PIN tidak cocok.');
   if(cardAccessTimer)clearTimeout(cardAccessTimer);
+  if(cardCountdownInterval)clearInterval(cardCountdownInterval);
   cardAccessUntil=Date.now()+15000;
   $('cardAccessStatus').textContent='Akses aktif';
   $('cardCountdown').textContent='15 detik';
   await renderDecryptedCards();
   cardAccessTimer=setTimeout(expireCardAccess,15000);
+  cardCountdownInterval=setInterval(()=>{const left=Math.max(0,Math.ceil((cardAccessUntil-Date.now())/1000));$('cardCountdown').textContent=left+' detik';if(!left)expireCardAccess()},250);
 }
 async function saveCard(){
   const btn=$('saveCard');setBusy(btn,true,'Mengenkripsi…');

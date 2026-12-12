@@ -2,12 +2,12 @@ const LOCK_KEY = "ramaspace-personal-locked";
 const ACTIVITY_KEY = "ramaspace-personal-last-activity";
 const LOCK_AFTER = 5 * 60 * 1000;
 
-export async function initPersonalSecurity(supabase) {
+export function initPersonalSecurity(supabase) {
   if (window.__ramaPersonalSecurityReady) return window.__ramaPersonalSecurityReady;
-  const userResult = await supabase.auth.getUser();
-  const user = userResult.data?.user;
-  if (!user) return;
   window.__ramaPersonalSecurityReady = (async () => {
+    const userResult = await supabase.auth.getUser();
+    const user = userResult.data?.user;
+    if (!user) return;
     const style = document.createElement("style");
     style.textContent = `
       #ramaSecurityLayer{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 35%,#263b46 0%,#17232d 48%,#0b1118 100%);color:#f1eee8;font-family:inherit}
@@ -50,7 +50,15 @@ export async function initPersonalSecurity(supabase) {
 
     async function pinRequest(action, pin) {
       const { data, error } = await supabase.functions.invoke("personal-pin-security", { body: { action, ...(pin ? { pin } : {}) } });
-      if (error) throw new Error(error.message || "Security service unavailable");
+      if (error) {
+        const status = error.context?.status;
+        if (status === 401) {
+          await supabase.auth.signOut();
+          window.location.replace("/");
+          throw new Error("Sesi berakhir. Silakan masuk kembali.");
+        }
+        throw new Error(error.message || "Security service unavailable");
+      }
       if (data?.error) throw new Error(data.error);
       return data;
     }

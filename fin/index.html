@@ -369,15 +369,18 @@ let activeNameSelect=null,previousNameTrigger=null;
 const pickerLabels={assetType:'Jenis aset',assetLocked:'Status penguncian',assetTax:'Pengaturan pajak',assetTaxCategory:'Kategori pajak',reimburseSourcePerson:'Ditagihkan kepada',reimbursePersonView:'Pilih nama',transferFrom:'Pilih poket sumber',transferTo:'Pilih poket tujuan',txType:'Jenis transaksi',txAsset:'Sumber dana / aset-poket'};
 function pickerTrigger(select){return document.querySelector('[data-floating-select="'+select.id+'"]')}
 function syncNameTrigger(select){
- const trigger=pickerTrigger(select);if(!trigger)return;
- const label=trigger.querySelector('.trigger-placeholder');
+ let trigger=pickerTrigger(select);
+ if(!trigger&&select.id!=='reimburseSourcePerson'&&select.id!=='reimbursePersonView'){attachValuePicker(select);trigger=pickerTrigger(select)}
+ if(!trigger)return;
+ let label=trigger.querySelector('.trigger-placeholder');
+ if(!label){label=document.createElement('span');label.className='trigger-placeholder';trigger.prepend(label)}
  const selected=[...select.options].find(option=>option.value===select.value);
  const placeholder=[...select.options].find(option=>option.value==='');
  label.textContent=selected?selected.textContent.trim():(placeholder?.textContent.trim()||'Pilih...');
  label.classList.toggle('trigger-placeholder',!selected);
  trigger.setAttribute('aria-label',(pickerLabels[select.id]||'Pilih opsi')+': '+label.textContent);
 }
-function syncAllPickerTriggers(){document.querySelectorAll('select').forEach(select=>syncNameTrigger(select))}
+function syncAllPickerTriggers(){document.querySelectorAll('select').forEach(select=>{try{syncNameTrigger(select)}catch(error){console.error('Finance picker sync failed:',select.id,error)}})}
 function openValuePicker(select,trigger){
  activeNameSelect=select;previousNameTrigger=trigger;
  namePickerTitle.textContent=pickerLabels[select.id]||select.closest('.field')?.querySelector('label')?.textContent||'Pilih opsi';
@@ -433,7 +436,19 @@ function loadLegacyState(){try{return normalizeState(JSON.parse(localStorage.get
 async function load(){const {data,error}=await supabaseClient.from('fin_user_state').select('state').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;if(data?.state){state=normalizeState(data.state)}else{state=loadLegacyState();await persistState()}render()}
 async function persistState(){if(!currentUser)return;const snapshot=structuredClone(state);saveQueue=saveQueue.then(async()=>{const {error}=await supabaseClient.from('fin_user_state').upsert({user_id:currentUser.id,state:snapshot,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error});await saveQueue;const status=document.getElementById('cloudStatus');if(status)status.textContent='Tersimpan di Supabase'}
 let saveToastTimer=null;function showSaveToast(title='Berhasil disimpan',detail='Perubahan tersimpan dengan aman.'){const toast=document.getElementById('saveToast');if(!toast)return;document.getElementById('saveToastTitle').textContent=title;document.getElementById('saveToastDetail').textContent=detail;toast.classList.remove('show');void toast.offsetWidth;toast.classList.add('show');clearTimeout(saveToastTimer);saveToastTimer=setTimeout(()=>toast.classList.remove('show'),2400)}function save(successMessage=''){render();persistState().then(()=>{if(successMessage)showSaveToast(successMessage,'Data berhasil disimpan ke Supabase.')}).catch(error=>{const status=document.getElementById('cloudStatus');if(status)status.textContent='Gagal menyimpan';console.error('Finance database save failed:',error);alert('Data belum berhasil disimpan ke Supabase. Periksa koneksi lalu coba lagi.')})}
-async function enterApp(user){currentUser=user;document.body.classList.add('authenticated');document.getElementById('cloudStatus').textContent='Memuat data…';try{await load();document.getElementById('cloudStatus').textContent='Tersimpan di Supabase'}catch(error){document.getElementById('cloudStatus').textContent='Database bermasalah';console.error('Finance load failed:',error);alert('Gagal memuat data Finance dari Supabase. Muat ulang halaman atau periksa koneksi.')}}
+let financeLoadPromise=null;
+async function enterApp(user){
+ if(!user?.id)return;
+ if(currentUser?.id===user.id&&financeLoadPromise)return financeLoadPromise;
+ currentUser=user;document.body.classList.add('authenticated');document.getElementById('cloudStatus').textContent='Memuat data…';
+ financeLoadPromise=(async()=>{try{await load();document.getElementById('cloudStatus').textContent='Tersimpan di Supabase'}catch(error){
+  const detail=String(error?.message||error||'Kesalahan tidak diketahui').slice(0,180);
+  document.getElementById('cloudStatus').textContent='Gagal memuat: '+detail;
+  console.error('Finance load/render failed:',error);
+  alert('Data Finance gagal ditampilkan. Detail: '+detail+'. Data di Supabase tidak dihapus. Muat ulang halaman setelah koneksi stabil.');
+ }finally{financeLoadPromise=null}})();
+ return financeLoadPromise;
+}
 
 function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function rupiah(n){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0)}

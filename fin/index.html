@@ -32,10 +32,17 @@ a{color:var(--cyan)}
 #cloudBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 a.secondary{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--card-text);font-weight:800;font-size:13px;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 .pill{border:1px solid var(--line);background:var(--panel);color:var(--card-text);border-radius:999px;padding:8px 12px;font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0;color:var(--card-text);box-shadow:0 5px 18px rgba(0,0,0,.08);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:22px;min-width:0;color:var(--card-text);box-shadow:0 5px 18px rgba(0,0,0,.08);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
 .card .metric-label,.card .metric-note,.card .small,.card label{color:var(--card-text);opacity:.72}
-.metric-label{font-size:13px}.metric{font-size:clamp(20px,2.5vw,29px);font-weight:800;letter-spacing:-.04em;margin:8px 0 2px;overflow-wrap:anywhere;color:var(--card-text)}.metric-note{font-size:12px}
+.metric-label{font-size:13px;font-weight:800;letter-spacing:.015em}.metric{font-size:clamp(21px,2.45vw,30px);font-weight:800;letter-spacing:-.055em;margin:10px 0 4px;line-height:1.2;overflow-wrap:anywhere;color:var(--card-text);font-variant-numeric:tabular-nums}.metric-note{font-size:12px;line-height:1.55}
+.summary-grid{margin-bottom:18px}
+.summary-card{min-height:132px;display:flex;flex-direction:column;justify-content:space-between;border:2px solid transparent}
+.summary-card:hover{border-color:var(--orange)}
+.summary-card .metric-label{font-size:13px;text-transform:none}
+.summary-card .metric{font-size:clamp(20px,2.2vw,28px)}
+.reimburse-summary{background:color-mix(in srgb,var(--cyan) 18%,var(--panel))}
+.networth-summary{background:color-mix(in srgb,var(--orange) 10%,var(--panel))}
 .layout{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-top:14px}
 .section-title{font-size:17px;margin:0 0 14px;letter-spacing:-.02em;font-weight:800}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -82,13 +89,13 @@ body:not(.authenticated) .wrap>header,body:not(.authenticated) .wrap>.notice,bod
 </section>
 <header class="top"><div><div class="eyebrow">Personal finance</div><h1>Finance Dashboard</h1><p class="sub">Catat pemasukan, pengeluaran, saldo aset, dan perkembangan keuangan pribadi.</p></div><div id="cloudBar"><a class="secondary" href="/" aria-label="Kembali ke RamaSpace">Home</a><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" aria-pressed="true">☀</button><span class="pill" id="cloudStatus">Menghubungkan database…</span><button class="secondary" id="signOutBtn" type="button">Keluar</button></div></header>
 <div class="notice"><strong>Database tersinkron:</strong> data Finance disimpan di Supabase. Gunakan tombol ekspor untuk membuat cadangan pribadi secara berkala.</div>
-<section class="grid" aria-label="Ringkasan">
-<div class="card"><div class="metric-label">Total aset + reimburse</div><div class="metric" id="totalAssets">Rp0</div><div class="metric-note">Aset tercatat ditambah reimburse yang belum dibayar</div></div>
-<div class="card"><div class="metric-label">Total kewajiban</div><div class="metric" id="totalLiabilities">Rp0</div><div class="metric-note">Utang atau kewajiban tercatat</div></div>
-<div class="card"><div class="metric-label">Kekayaan bersih</div><div class="metric" id="netWorth">Rp0</div><div class="metric-note">Total aset dikurangi kewajiban</div></div>
-<div class="card"><div class="metric-label">Total pemasukan</div><div class="metric" id="totalIncome">Rp0</div><div class="metric-note">Dari transaksi yang tercatat</div></div>
-<div class="card"><div class="metric-label">Total pengeluaran</div><div class="metric" id="totalExpense">Rp0</div><div class="metric-note">Dari transaksi yang tercatat</div></div>
-<div class="card"><div class="metric-label">Arus kas bersih</div><div class="metric" id="netCash">Rp0</div><div class="metric-note">Pemasukan dikurangi pengeluaran</div></div>
+<section class="grid summary-grid" aria-label="Ringkasan finansial">
+<div class="card summary-card"><div class="metric-label">Total Aset</div><div class="metric" id="totalAssets">Rp0</div><div class="metric-note">Nilai seluruh aset, tidak termasuk reimburse</div></div>
+<div class="card summary-card reimburse-summary"><div class="metric-label">Total Reimburse</div><div class="metric" id="totalReimburse">Rp0</div><div class="metric-note">Pengajuan yang masih menunggu pembayaran</div></div>
+<div class="card summary-card networth-summary"><div class="metric-label">Kekayaan Bersih</div><div class="metric" id="netWorth">Rp0</div><div class="metric-note">Total aset dikurangi kewajiban</div></div>
+<div class="card summary-card cashflow-summary"><div class="metric-label">Arus Kas Bersih</div><div class="metric" id="netCash">Rp0</div><div class="metric-note">Pemasukan dikurangi pengeluaran</div></div>
+<div class="card summary-card income-summary"><div class="metric-label">Total Pemasukan</div><div class="metric" id="totalIncome">Rp0</div><div class="metric-note">Akumulasi transaksi pemasukan</div></div>
+<div class="card summary-card expense-summary"><div class="metric-label">Total Pengeluaran</div><div class="metric" id="totalExpense">Rp0</div><div class="metric-note">Akumulasi transaksi pengeluaran</div></div>
 </section>
 <section class="layout">
 <div class="card"><h2 class="section-title">Tambah aset</h2><form id="assetForm"><div class="form-grid">
@@ -169,7 +176,7 @@ function accruedReturn(a,asOf=new Date()){if(!['Deposito','Investasi'].includes(
 function assetCurrentValue(a){return Number(a.amount||0)+accruedReturn(a)}
 function render(){
  const income=state.transactions.filter(t=>t.type==='income'&&!t.transfer).reduce((a,t)=>a+t.amount,0), expense=state.transactions.filter(t=>t.type==='expense'&&!t.transfer).reduce((a,t)=>a+t.amount,0), assets=state.assets.reduce((a,x)=>a+assetCurrentValue(x),0), liabilities=(state.liabilities||[]).reduce((a,x)=>a+x.amount,0), pendingReimburse=state.transactions.filter(t=>t.type==='expense'&&!t.transfer&&t.reimburse===true&&!t.reimbursed).reduce((sum,t)=>sum+Number(t.amount||0),0), totalAssetsWithReimburse=assets+pendingReimburse;
- document.getElementById('totalAssets').textContent=rupiah(totalAssetsWithReimburse);document.getElementById('totalLiabilities').textContent=rupiah(liabilities);document.getElementById('netWorth').textContent=rupiah(totalAssetsWithReimburse-liabilities);document.getElementById('totalIncome').textContent=rupiah(income);document.getElementById('totalExpense').textContent=rupiah(expense);document.getElementById('netCash').textContent=rupiah(income-expense);
+ document.getElementById('totalAssets').textContent=rupiah(assets);document.getElementById('totalReimburse').textContent=rupiah(pendingReimburse);document.getElementById('netWorth').textContent=rupiah(assets-liabilities);document.getElementById('totalIncome').textContent=rupiah(income);document.getElementById('totalExpense').textContent=rupiah(expense);document.getElementById('netCash').textContent=rupiah(income-expense);
  document.getElementById('assetRows').innerHTML=state.assets.map(a=>{const accrued=accruedReturn(a),value=Number(a.amount||0)+accrued;const detail=a.locked?'<div class="small">Terkunci • '+esc(a.bank||'Bank belum diisi')+(a.startDate?' • Mulai '+esc(a.startDate):'')+(a.maturity?' • Jatuh tempo '+esc(a.maturity):'')+(a.tenor?' • Tenor '+esc(a.tenor)+' bln':'')+(a.transactionCode?' • ID '+esc(a.transactionCode):'')+(a.accountNumber?' • Rek. '+esc(a.accountNumber):'')+(a.tax?' • Pajak '+(a.taxCategory==='bond'?'10%':'20%'):' • Tanpa pajak')+'</div>':'<div class="small">Tidak terkunci</div>';return '<tr><td>'+esc(a.name)+(a.note?'<div class="small">'+esc(a.note)+'</div>':'')+'</td><td>'+esc(a.type)+'</td><td class="amount">'+rupiah(value)+(['Deposito','Investasi'].includes(a.type)?'<div class="small">Pokok '+rupiah(a.amount)+'</div>':'')+'</td><td>'+detail+'</td><td class="amount">'+(['Deposito','Investasi'].includes(a.type)?rupiah(accrued)+'<div class="small">Estimasi akrual bersih</div>':'—')+'</td><td><button class="danger" data-del-asset="'+a.id+'">Hapus</button></td></tr>'}).join('');
  document.getElementById('assetEmpty').style.display=state.assets.length?'none':'block';
  const txAsset=document.getElementById('txAsset'),selectedAsset=txAsset.value;txAsset.innerHTML='<option value="">Pilih aset atau poket</option>'+state.assets.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' — '+rupiah(a.amount)+'</option>').join('');if(state.assets.some(a=>a.id===selectedAsset))txAsset.value=selectedAsset;

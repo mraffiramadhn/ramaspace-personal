@@ -1,6 +1,6 @@
 const LOCK_KEY = "ramaspace-personal-locked";
 const ACTIVITY_KEY = "ramaspace-personal-last-activity";
-const LOCK_AFTER = 5 * 60 * 1000;
+const LOCK_AFTER = 60 * 1000;
 
 export function initPersonalSecurity(supabase) {
   if (window.__ramaPersonalSecurityReady) return window.__ramaPersonalSecurityReady;

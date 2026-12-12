@@ -22,7 +22,7 @@ small{display:block;margin-top:18px;opacity:.65}
 <div class="tag">RAMASPACE · LOCAL KEY TOOL</div>
 <h1>Documents encryption key</h1>
 <p>Generate a random 256-bit key for encrypting Google refresh tokens on the server.</p>
-<div class="warn"><strong>Important:</strong> This key is generated only in this browser. The page does not send it to any server and does not save it. Copy it directly into Supabase Edge Function Secrets. Never paste it into a chat, GitHub, or a public document.</div>
+<div class="warn"><strong>Important:</strong> This key is generated only in this browser. The page does not send it to any server and does not save it. Copy it directly into Supabase Edge Function Secrets and keep a secure backup in your password manager. If this key is lost, the server cannot decrypt the stored Google refresh token. Never paste it into a chat, GitHub, or a public document.</div>
 <button id="generate" type="button">Generate 256-bit key</button>
 <button id="copy" class="secondary" type="button" disabled>Copy key</button>
 <div id="output" class="output">Belum ada key yang dibuat.</div>

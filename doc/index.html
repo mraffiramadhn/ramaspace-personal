@@ -48,6 +48,21 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line)}th{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.65}
 footer{padding-top:28px;text-align:center;font-size:10px;opacity:.55}
 .card-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.card-field.hidden{display:none!important}.card-entry{border:1px solid var(--line);border-radius:16px;padding:15px;margin:10px 0;background:color-mix(in srgb,var(--panel) 92%,var(--bg))}.card-entry h3{margin:0 0 8px;font-size:15px}.card-entry p{margin:5px 0;font-size:11px;overflow-wrap:anywhere}.card-entry img{width:100%;max-width:240px;max-height:150px;object-fit:contain;border-radius:10px;background:#fff;margin:5px 8px 5px 0}.card-data-row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-data-row span{font-size:12px;overflow-wrap:anywhere}.card-timer{font-size:11px;font-weight:800;color:var(--red)}
+.card-type-picker{position:relative;z-index:5}.card-type-native{display:none!important}
+.card-type-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--card-text) 20%,transparent);border-radius:15px;background:linear-gradient(135deg,color-mix(in srgb,var(--panel) 90%,white 10%),var(--panel2));color:var(--card-text);text-align:left;box-shadow:0 5px 16px rgba(0,0,0,.07);transition:border-color .18s,box-shadow .18s,transform .18s}
+.card-type-trigger:hover,.card-type-picker.open .card-type-trigger{border-color:var(--cyan);box-shadow:0 0 0 3px color-mix(in srgb,var(--cyan) 16%,transparent),0 8px 22px rgba(0,0,0,.08)}
+.card-type-trigger:active{transform:scale(.99)}.card-type-main{display:flex;align-items:center;gap:11px;min-width:0}
+.card-type-icon{width:40px;height:40px;flex:0 0 40px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--cyan) 18%,var(--panel));color:var(--card-text)}
+.card-type-icon svg{width:21px;height:21px}.card-type-copy{display:flex;flex-direction:column;min-width:0}.card-type-copy strong{font-size:12px;font-weight:900}.card-type-copy small{font-size:10px;opacity:.62;margin-top:2px}
+.card-type-chevron{width:17px;height:17px;opacity:.65;transition:transform .2s}.card-type-picker.open .card-type-chevron{transform:rotate(180deg)}
+.card-type-menu{position:absolute;top:calc(100% + 9px);left:0;right:0;padding:7px;border:1px solid color-mix(in srgb,var(--card-text) 16%,transparent);border-radius:17px;background:var(--panel);box-shadow:0 18px 44px rgba(0,0,0,.24);z-index:30;opacity:0;visibility:hidden;transform:translateY(-6px) scale(.985);transform-origin:top center;transition:opacity .16s,transform .16s,visibility .16s}
+.card-type-picker.open .card-type-menu{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
+.card-type-option{width:100%;display:flex;align-items:center;gap:11px;padding:11px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--card-text);text-align:left;transition:background .15s,border-color .15s}
+.card-type-option:hover{background:color-mix(in srgb,var(--cyan) 11%,var(--panel))}
+.card-type-option[aria-selected="true"]{background:color-mix(in srgb,var(--cyan) 15%,var(--panel));border-color:color-mix(in srgb,var(--cyan) 42%,transparent)}
+.card-type-option .card-type-icon{width:36px;height:36px;flex-basis:36px}.card-type-option .card-type-copy{flex:1}.card-type-check{width:17px;height:17px;color:var(--green);opacity:0}.card-type-option[aria-selected="true"] .card-type-check{opacity:1}
+.card-type-picker:focus-within .card-type-trigger{outline:2px solid color-mix(in srgb,var(--cyan) 60%,transparent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.card-type-menu,.card-type-trigger,.card-type-chevron{transition:none!important}}
 @media(max-width:680px){.wrap{padding:18px 13px 44px}.form-grid,.card-form-grid{grid-template-columns:1fr}.full{grid-column:auto}.grid{grid-template-columns:1fr}.card{border-radius:22px}.hero{margin-top:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -144,7 +159,17 @@ footer{padding-top:28px;text-align:center;font-size:10px;opacity:.55}
     <div class="status-row"><div><div class="eyebrow">PRIVATE CARD WALLET</div><h2 style="margin-top:6px">Card Wallet</h2><p>Simpan kartu pembayaran dan identitas dengan enkripsi sisi perangkat.</p></div><span class="status" id="cardAccessStatus">Terkunci</span></div>
     <div class="note warning">Setiap sesi lihat/salin memerlukan PIN dan berakhir otomatis setelah 15 detik. CVV/CVC tidak disimpan di sini.</div>
     <div class="card-form-grid">
-      <div class="field"><label for="cardType">Jenis kartu</label><select id="cardType"><option value="payment">Kartu pembayaran</option><option value="identity">Kartu identitas</option></select></div>
+      <div class="field"><label>Jenis kartu</label><div class="card-type-picker" id="cardTypePicker">
+        <select id="cardType" class="card-type-native" tabindex="-1" aria-hidden="true"><option value="payment">Kartu pembayaran</option><option value="identity">Kartu identitas</option></select>
+        <button class="card-type-trigger" id="cardTypeTrigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+          <span class="card-type-main"><span class="card-type-icon" id="cardTypeCurrentIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/></svg></span><span class="card-type-copy"><strong id="cardTypeCurrentTitle">Kartu pembayaran</strong><small id="cardTypeCurrentDesc">Debit, kredit, dan kartu pembayaran</small></span></span>
+          <svg class="card-type-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="card-type-menu" id="cardTypeMenu" role="listbox" aria-label="Pilih jenis kartu">
+          <button type="button" class="card-type-option" data-value="payment" role="option" aria-selected="true"><span class="card-type-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/></svg></span><span class="card-type-copy"><strong>Kartu pembayaran</strong><small>Debit, kredit, dan kartu pembayaran</small></span><svg class="card-type-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 4 4L19 6"/></svg></button>
+          <button type="button" class="card-type-option" data-value="identity" role="option" aria-selected="false"><span class="card-type-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 16c.7-2 2-3 3.5-3s2.8 1 3.5 3M15 9h3M15 13h3M15 16h3"/></svg></span><span class="card-type-copy"><strong>Kartu identitas</strong><small>KTP, SIM, kartu pelajar, dan lainnya</small></span><svg class="card-type-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 4 4L19 6"/></svg></button>
+        </div>
+      </div></div>
       <div class="field"><label for="cardTitle">Nama kartu</label><input id="cardTitle" maxlength="80" placeholder="Contoh: Kartu debit utama"></div>
       <div class="field"><label for="cardHolder">Nama pemegang</label><input id="cardHolder" maxlength="100" autocomplete="off"></div>
       <div class="field card-field" data-kind="payment"><label for="cardIssuer">Bank / penerbit</label><input id="cardIssuer" maxlength="80"></div>
@@ -349,9 +374,18 @@ async function saveCard(){
   }catch(e){message('cardMessage',e.message||'Kartu gagal disimpan.')}
   finally{setBusy(btn,false)}
 }
+function closeCardTypeMenu(){const picker=$('cardTypePicker');picker.classList.remove('open');$('cardTypeTrigger').setAttribute('aria-expanded','false')}
+function updateCardTypePicker(){
+  const type=$('cardType').value,identity=type==='identity';
+  $('cardTypeCurrentTitle').textContent=identity?'Kartu identitas':'Kartu pembayaran';
+  $('cardTypeCurrentDesc').textContent=identity?'KTP, SIM, kartu pelajar, dan lainnya':'Debit, kredit, dan kartu pembayaran';
+  $('cardTypeCurrentIcon').innerHTML=identity?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 16c.7-2 2-3 3.5-3s2.8 1 3.5 3M15 9h3M15 13h3M15 16h3"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/></svg>';
+  document.querySelectorAll('.card-type-option').forEach(option=>option.setAttribute('aria-selected',String(option.dataset.value===type)));
+}
 function updateCardFields(){
   const type=$('cardType').value;
   document.querySelectorAll('.card-field').forEach(el=>el.classList.toggle('hidden',el.dataset.kind!==type));
+  updateCardTypePicker();
 }
 
 async function downloadDocument(itemId,meta){
@@ -415,7 +449,12 @@ $('showRecover').addEventListener('click',()=>show('recoverCard'));
 $('cancelRecover').addEventListener('click',()=>{['recoverKey','newPassword','newPassword2','newPin','newPin2'].forEach(id=>$(id).value='');show('unlockCard')});
 $('recoverVault').addEventListener('click',async()=>{const btn=$('recoverVault');setBusy(btn,true);try{const recovery=normalizeRecovery($('recoverKey').value),p=$('newPassword').value,p2=$('newPassword2').value,pin=$('newPin').value,pin2=$('newPin2').value;if(!recovery)throw Error('Masukkan Recovery Key.');if(p.length<12)throw Error('Password baru minimal 12 karakter.');if(p!==p2)throw Error('Konfirmasi password baru belum cocok.');if(!/^\d{6}$/.test(pin)||pin!==pin2)throw Error('PIN baru harus terdiri dari 6 digit dan kedua isian harus cocok.');const recoveryWrappingKey=await deriveAesKey(recovery,unb64(vaultRecord.recovery_salt));const raw=await unwrapRaw(vaultRecord.recovery_wrapped_data_key,vaultRecord.recovery_wrapped_data_key_iv,recoveryWrappingKey);const replacement=await makeWrappedRecord(raw,p,pin,recovery);const {error}=await supabase.from('documents_vaults').update(replacement).eq('user_id',user.id);raw.fill(0);if(error)throw error;vaultRecord=await loadVault();$('recoverKey').value='';$('newPassword').value='';$('newPassword2').value='';$('newPin').value='';$('newPin2').value='';message('recoverMessage','Kredensial berhasil diperbarui. Silakan masuk dengan password dan PIN baru.',true);show('unlockCard')}catch(e){message('recoverMessage','Pemulihan gagal: '+(e.message||'Recovery Key atau data tidak valid.'))}finally{setBusy(btn,false)}});
 $('addDocument').addEventListener('click',saveDocument);
-$('cardType').addEventListener('change',updateCardFields);updateCardFields();
+$('cardType').addEventListener('change',updateCardFields);
+$('cardTypeTrigger').addEventListener('click',()=>{const picker=$('cardTypePicker'),open=!picker.classList.contains('open');picker.classList.toggle('open',open);$('cardTypeTrigger').setAttribute('aria-expanded',String(open))});
+document.querySelectorAll('.card-type-option').forEach(option=>option.addEventListener('click',()=>{$('cardType').value=option.dataset.value;updateCardFields();closeCardTypeMenu()}));
+document.addEventListener('click',event=>{if(!$('cardTypePicker').contains(event.target))closeCardTypeMenu()});
+$('cardTypeTrigger').addEventListener('keydown',event=>{if(event.key==='Escape')closeCardTypeMenu()});
+updateCardFields();
 $('saveCard').addEventListener('click',saveCard);
 $('openCardWallet').addEventListener('click',()=>openCardWallet().catch(e=>message('cardMessage',e.message||'Tidak dapat membuka kartu.')));
 $('lockVault').addEventListener('click',lockNow);

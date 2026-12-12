@@ -440,9 +440,9 @@ let cardPinBuffer='',cardPinPending=null,cardPinBusy=false;
 function renderCardPinDots(){[...$('cardPinDots').children].forEach((dot,index)=>dot.classList.toggle('filled',index<cardPinBuffer.length))}
 function clearCardPinBuffer(){cardPinBuffer='';renderCardPinDots()}
 function closeCardPinEntry(){const modal=$('cardPinModal');if(modal)modal.hidden=true;clearCardPinBuffer();if(cardPinPending){const resolve=cardPinPending;cardPinPending=null;resolve(null)}}
-function requestCardPin(){
+function requestCardPin(purpose='melihat data kartu'){
   if(!unlocked||!cardPinKey)return Promise.reject(Error('Buka vault terlebih dahulu.'));
-  clearCardPinBuffer();cardPinBusy=false;$('cardPinTitle').textContent='Verifikasi keamanan';$('cardPinDescription').textContent='Masukkan PIN Documents untuk melihat data kartu.';$('cardPinMessage').textContent='';
+  clearCardPinBuffer();cardPinBusy=false;$('cardPinTitle').textContent='Verifikasi keamanan';$('cardPinDescription').textContent='Masukkan PIN Documents untuk '+purpose+'.';$('cardPinMessage').textContent='';
   $('cardPinKeypad').querySelectorAll('button').forEach(button=>button.disabled=false);
   $('cardPinModal').hidden=false;
   return new Promise(resolve=>{cardPinPending=resolve;$('cancelCardPin').focus()});
@@ -487,7 +487,7 @@ async function openCardDetails(cardId){
 async function beginCardEdit(cardId){
   if(!unlocked||!vaultKey)throw Error('Buka vault terlebih dahulu.');
   const row=(window.__rsCardRows||[]).find(item=>item.id===cardId);if(!row)throw Error('Kartu tidak ditemukan.');
-  const pin=await requestCardPin();if(pin===null)return;
+  const pin=await requestCardPin('mengedit detail kartu');if(pin===null)return;
   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(row.encrypted_payload_iv)},vaultKey,unb64(row.encrypted_payload));
   const data=JSON.parse(decoder.decode(plain));
   editingCardId=row.id;editingCardOriginalData=data;

@@ -130,7 +130,21 @@ export function initPersonalSecurity(supabase) {
       register.textContent = "Passkey berhasil ditambahkan";
     });
 
-    const status = await pinRequest("status");
+    let status;
+    try {
+      status = await pinRequest("status");
+    } catch (error) {
+      $("rsSecurityTitle").textContent = "Keamanan belum terhubung.";
+      $("rsSecurityDescription").textContent = "RamaSpace belum bisa memverifikasi status PIN. Aplikasi tetap terkunci sampai layanan keamanan tersedia.";
+      fields.innerHTML = "";
+      primary.textContent = "Coba lagi";
+      passkey.hidden = true;
+      register.hidden = true;
+      primary.onclick = () => window.location.reload();
+      setLocked(true);
+      message(error.message || "Layanan keamanan tidak tersedia.");
+      return;
+    }
     pinEnabled = !!status.pin_enabled;
     const storedLock = (() => { try { return localStorage.getItem(LOCK_KEY) === "1"; } catch { return false; } })();
     let last = activityTime();

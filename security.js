@@ -14,19 +14,29 @@ export function initPersonalSecurity(supabase) {
     }
     const style = document.createElement("style");
     style.textContent = `
-      #ramaSecurityLayer{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 35%,#263b46 0%,#17232d 48%,#0b1118 100%);color:#f1eee8;font-family:inherit}
+      #ramaSecurityLayer{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 24%,#354b55 0%,#202e38 45%,#101820 100%);color:#f1eee8;font-family:inherit}
       #ramaSecurityLayer[hidden]{display:none!important}
-      #ramaSecurityLayer .rs-security-card{width:min(100%,410px);padding:clamp(24px,6vw,34px);border:1px solid rgba(118,171,174,.28);border-radius:27px;background:rgba(20,31,40,.82);box-shadow:0 28px 90px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.06);backdrop-filter:blur(18px)}
+      #ramaSecurityLayer .rs-security-card{width:min(100%,390px);padding:clamp(23px,6vw,32px);border:1px solid rgba(118,171,174,.25);border-radius:30px;background:linear-gradient(155deg,rgba(34,49,59,.96),rgba(17,27,36,.97));box-shadow:0 28px 90px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.06);backdrop-filter:blur(18px);text-align:center}
+      #ramaSecurityLayer .rs-mark{width:48px;height:48px;margin:0 auto 18px;border:1px solid rgba(118,171,174,.35);border-radius:16px;display:grid;place-items:center;color:#91bfc0;font-size:21px;font-weight:900;background:rgba(118,171,174,.09)}
       #ramaSecurityLayer .rs-kicker{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#91bfc0;font-weight:800}
-      #ramaSecurityLayer h2{font-size:25px;line-height:1.2;letter-spacing:-.045em;margin:10px 0 8px;font-weight:800}
-      #ramaSecurityLayer p{font-size:12px;line-height:1.7;color:rgba(241,238,232,.68);margin:0 0 20px}
-      #ramaSecurityLayer input{width:100%;min-height:54px;padding:12px 15px;border:1px solid rgba(145,191,192,.28);border-radius:14px;background:rgba(255,255,255,.055);color:#fff;font-family:inherit;font-size:20px;font-weight:700;line-height:1.2;letter-spacing:.32em;text-align:center;outline:none}
-      #ramaSecurityLayer input:focus{border-color:#91bfc0;box-shadow:0 0 0 3px rgba(118,171,174,.16)}
-      #ramaSecurityLayer button{width:100%;min-height:46px;border:1px solid rgba(145,191,192,.28);border-radius:13px;padding:11px 14px;background:#76ABAE;color:#10202a;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;margin-top:10px}
-      #ramaSecurityLayer button.rs-secondary{background:rgba(255,255,255,.055);color:#f1eee8}
+      #ramaSecurityLayer h2{font-size:24px;line-height:1.2;letter-spacing:-.045em;margin:9px 0 8px;font-weight:800}
+      #ramaSecurityLayer p{font-size:12px;line-height:1.7;color:rgba(241,238,232,.68);margin:0 0 22px}
+      #ramaSecurityLayer .rs-dots{display:flex;justify-content:center;gap:13px;margin:24px 0 25px}
+      #ramaSecurityLayer .rs-dot{width:12px;height:12px;border:1.5px solid rgba(145,191,192,.62);border-radius:50%;background:transparent;transition:background .12s,border-color .12s,transform .12s}
+      #ramaSecurityLayer .rs-dot.filled{background:#91bfc0;border-color:#91bfc0;transform:scale(1.08);box-shadow:0 0 12px rgba(145,191,192,.25)}
+      #ramaSecurityLayer .rs-keypad{width:min(100%,276px);margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 17px}
+      #ramaSecurityLayer .rs-key{width:100%;aspect-ratio:1.42;min-height:54px;margin:0;border:1px solid rgba(145,191,192,.14);border-radius:17px;background:rgba(255,255,255,.055);color:#f1eee8;font-family:inherit;font-size:23px;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s,transform .12s}
+      #ramaSecurityLayer .rs-key:active{transform:scale(.94);background:rgba(118,171,174,.2);border-color:rgba(145,191,192,.55)}
+      #ramaSecurityLayer .rs-key.rs-key-muted{font-size:13px;color:#91bfc0;background:transparent;border-color:transparent}
+      #ramaSecurityLayer .rs-key:disabled{opacity:.4;cursor:wait}
+      #ramaSecurityLayer .rs-actions{display:grid;gap:8px;margin-top:20px}
+      #ramaSecurityLayer .rs-action{width:100%;min-height:43px;margin:0;border:1px solid rgba(145,191,192,.24);border-radius:13px;padding:10px 13px;background:rgba(255,255,255,.055);color:#f1eee8;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer}
+      #ramaSecurityLayer .rs-action-primary{background:#76ABAE;color:#10202a;border-color:#76ABAE}
       #ramaSecurityLayer button:disabled{opacity:.55;cursor:wait}
-      #ramaSecurityLayer .rs-message{min-height:18px;margin-top:12px;font-size:11px;color:#f2b6a9}
-      #ramaSecurityLayer .rs-foot{margin-top:16px;text-align:center;font-size:10px;color:rgba(241,238,232,.4)}
+      #ramaSecurityLayer .rs-message{min-height:18px;margin-top:13px;font-size:11px;color:#f2b6a9}
+      #ramaSecurityLayer .rs-message.rs-ok{color:#91d4b1}
+      #ramaSecurityLayer .rs-foot{margin-top:17px;text-align:center;font-size:10px;color:rgba(241,238,232,.4)}
+      @media(max-height:700px){#ramaSecurityLayer{padding:10px}#ramaSecurityLayer .rs-security-card{padding:17px 20px}#ramaSecurityLayer .rs-mark{width:38px;height:38px;margin-bottom:10px}#ramaSecurityLayer .rs-dots{margin:14px 0 16px}#ramaSecurityLayer .rs-keypad{gap:6px 14px}#ramaSecurityLayer .rs-key{min-height:43px}#ramaSecurityLayer .rs-actions{margin-top:12px}}
       @media(prefers-reduced-motion:no-preference){#ramaSecurityLayer .rs-security-card{animation:rsCardIn .35s cubic-bezier(.2,.8,.2,1) both}@keyframes rsCardIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}}
     `;
     document.head.appendChild(style);
@@ -37,20 +47,32 @@ export function initPersonalSecurity(supabase) {
     layer.setAttribute("aria-modal", "true");
     layer.setAttribute("aria-labelledby", "rsSecurityTitle");
     layer.innerHTML = `<div class="rs-security-card">
+      <div class="rs-mark" aria-hidden="true">R</div>
       <div class="rs-kicker">RamaSpace · Personal Security</div>
-      <h2 id="rsSecurityTitle">Aplikasi terkunci.</h2>
+      <h2 id="rsSecurityTitle">Selamat datang kembali.</h2>
       <p id="rsSecurityDescription">Masukkan PIN untuk melanjutkan.</p>
-      <div id="rsPinFields"></div>
-      <button id="rsPrimary">Buka aplikasi</button>
-      <button id="rsPasskey" class="rs-secondary">Gunakan Passkey</button>
-      <button id="rsRegisterPasskey" class="rs-secondary">Daftarkan Passkey</button>
+      <div class="rs-dots" id="rsPinDots" aria-label="PIN 6 digit">
+        <span class="rs-dot"></span><span class="rs-dot"></span><span class="rs-dot"></span><span class="rs-dot"></span><span class="rs-dot"></span><span class="rs-dot"></span>
+      </div>
+      <div class="rs-keypad" id="rsKeypad" aria-label="Keypad PIN">
+        <button class="rs-key" type="button" data-digit="1">1</button><button class="rs-key" type="button" data-digit="2">2</button><button class="rs-key" type="button" data-digit="3">3</button>
+        <button class="rs-key" type="button" data-digit="4">4</button><button class="rs-key" type="button" data-digit="5">5</button><button class="rs-key" type="button" data-digit="6">6</button>
+        <button class="rs-key" type="button" data-digit="7">7</button><button class="rs-key" type="button" data-digit="8">8</button><button class="rs-key" type="button" data-digit="9">9</button>
+        <button class="rs-key rs-key-muted" type="button" data-action="clear" aria-label="Hapus semua">Hapus</button><button class="rs-key" type="button" data-digit="0">0</button><button class="rs-key rs-key-muted" type="button" data-action="backspace" aria-label="Hapus satu angka">⌫</button>
+      </div>
+      <div class="rs-actions">
+        <button id="rsPasskey" class="rs-action" type="button">Gunakan Passkey</button>
+        <button id="rsRegisterPasskey" class="rs-action" type="button">Daftarkan Passkey</button>
+      </div>
       <div id="rsSecurityMessage" class="rs-message" role="status" aria-live="polite"></div>
-      <div class="rs-foot">Sesi akun tetap dilindungi oleh Supabase Authentication.</div>
+      <div class="rs-foot">Dilindungi oleh RamaSpace Personal Security</div>
     </div>`;
     document.body.appendChild(layer);
     const $ = id => layer.querySelector("#" + id);
-    const fields = $("rsPinFields"), primary = $("rsPrimary"), passkey = $("rsPasskey"), register = $("rsRegisterPasskey");
+    const primary = $("rsPasskey"), register = $("rsRegisterPasskey");
+    const keypad = $("rsKeypad"), dots = [...$("rsPinDots").children];
     let pinEnabled = false, locked = false, busy = false, lastTouch = 0;
+    let pinBuffer = "", setupStage = "create", firstPin = "";
 
     async function pinRequest(action, pin) {
       const { data, error } = await supabase.functions.invoke("personal-pin-security", { body: { action, ...(pin ? { pin } : {}) } });
@@ -66,12 +88,23 @@ export function initPersonalSecurity(supabase) {
       if (data?.error) throw new Error(data.error);
       return data;
     }
-    function message(value) { $("rsSecurityMessage").textContent = value || ""; }
+    function message(value, ok = false) {
+      const el = $("rsSecurityMessage");
+      el.textContent = value || "";
+      el.classList.toggle("rs-ok", ok);
+    }
+    function renderDots() {
+      dots.forEach((dot, index) => dot.classList.toggle("filled", index < pinBuffer.length));
+    }
+    function clearBuffer() { pinBuffer = ""; renderDots(); }
+    function setKeypadDisabled(value) {
+      keypad.querySelectorAll("button").forEach(button => button.disabled = value);
+    }
     function setLocked(value) {
       locked = value;
       layer.hidden = !value;
       try { localStorage.setItem(LOCK_KEY, value ? "1" : "0"); } catch {}
-      if (value) setTimeout(() => fields.querySelector("input")?.focus(), 80);
+      if (value) clearBuffer();
     }
     function setActivity() {
       const now = Date.now();
@@ -83,40 +116,87 @@ export function initPersonalSecurity(supabase) {
       try { return Number(localStorage.getItem(ACTIVITY_KEY)) || 0; } catch { return 0; }
     }
     function renderPinSetup() {
-      $("rsSecurityTitle").textContent = "Buat PIN keamanan.";
-      $("rsSecurityDescription").textContent = "Buat PIN 6 digit untuk membuka RamaSpace setelah 5 menit tanpa aktivitas.";
-      fields.innerHTML = '<input id="rsPinOne" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="••••••" aria-label="Buat PIN 6 digit"><input id="rsPinTwo" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="Ulangi PIN" aria-label="Ulangi PIN" style="margin-top:10px">';
-      primary.textContent = "Simpan PIN";
-      passkey.hidden = true;
+      setupStage = "create"; firstPin = ""; clearBuffer();
+      $("rsSecurityTitle").textContent = "Buat PIN keamanan";
+      $("rsSecurityDescription").textContent = "Masukkan 6 angka pilihanmu untuk mengunci Finance Space.";
+      $("rsPasskey").hidden = true;
       register.hidden = true;
-      primary.onclick = async () => {
-        const a = $("rsPinOne").value, b = $("rsPinTwo").value;
-        if (!/^\d{6}$/.test(a)) return message("PIN harus terdiri dari 6 angka.");
-        if (a !== b) return message("Konfirmasi PIN belum sama.");
-        await run(async () => { await pinRequest("set", a); pinEnabled = true; renderUnlock(); setActivity(); setLocked(true); message("PIN tersimpan. Kamu bisa mendaftarkan Passkey atau langsung membuka aplikasi."); });
-      };
+      message("Sentuh angka pada keypad untuk membuat PIN.");
     }
     function renderUnlock() {
+      setupStage = "unlock"; firstPin = ""; clearBuffer();
       $("rsSecurityTitle").textContent = "Selamat datang kembali.";
-      $("rsSecurityDescription").textContent = "Aplikasi terkunci setelah 5 menit tanpa aktivitas. Verifikasi untuk melanjutkan.";
-      fields.innerHTML = '<input id="rsPinEntry" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="••••••" aria-label="Masukkan PIN 6 digit">';
-      primary.textContent = "Buka aplikasi";
-      passkey.hidden = false;
+      $("rsSecurityDescription").textContent = "Masukkan PIN untuk membuka Finance Space.";
+      $("rsPasskey").hidden = false;
       register.hidden = false;
-      primary.onclick = async () => {
-        const pin = $("rsPinEntry").value;
-        if (!/^\d{6}$/.test(pin)) return message("Masukkan PIN 6 digit.");
-        await run(async () => { await pinRequest("verify", pin); message(""); setActivity(); setLocked(false); });
-      };
+      message("");
     }
     async function run(fn) {
       if (busy) return;
-      busy = true; primary.disabled = true; passkey.disabled = true; register.disabled = true; message("Memverifikasi…");
+      busy = true; setKeypadDisabled(true); primary.disabled = true; register.disabled = true;
       try { await fn(); }
-      catch (error) { message(error.message || "Verifikasi gagal."); }
-      finally { busy = false; primary.disabled = false; passkey.disabled = false; register.disabled = false; }
+      catch (error) {
+        clearBuffer();
+        message(error.message || "Verifikasi gagal.");
+      }
+      finally { busy = false; setKeypadDisabled(false); primary.disabled = false; register.disabled = false; }
     }
-    passkey.onclick = async () => run(async () => {
+    async function submitPin(pin) {
+      if (setupStage === "create") {
+        firstPin = pin;
+        setupStage = "confirm";
+        clearBuffer();
+        $("rsSecurityTitle").textContent = "Konfirmasi PIN";
+        $("rsSecurityDescription").textContent = "Masukkan kembali 6 angka PIN yang sama.";
+        message("Ulangi PIN untuk memastikan tidak ada kesalahan.");
+        return;
+      }
+      if (setupStage === "confirm") {
+        if (pin !== firstPin) {
+          firstPin = ""; setupStage = "create"; clearBuffer();
+          $("rsSecurityTitle").textContent = "PIN tidak cocok";
+          $("rsSecurityDescription").textContent = "Silakan buat PIN baru dan ulangi konfirmasinya.";
+          message("Kedua PIN belum sama. Coba lagi.");
+          return;
+        }
+        await run(async () => {
+          await pinRequest("set", pin);
+          pinEnabled = true;
+          renderUnlock();
+          setActivity();
+          setLocked(true);
+          message("PIN berhasil disimpan. Kamu bisa membuka aplikasi atau mendaftarkan Passkey.", true);
+        });
+        return;
+      }
+      await run(async () => {
+        await pinRequest("verify", pin);
+        message("");
+        setActivity();
+        setLocked(false);
+      });
+    }
+    keypad.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button || busy || button.disabled) return;
+      const digit = button.dataset.digit;
+      if (digit !== undefined) {
+        if (pinBuffer.length >= 6) return;
+        pinBuffer += digit;
+        renderDots();
+        if (pinBuffer.length === 6) {
+          const completePin = pinBuffer;
+          window.setTimeout(() => submitPin(completePin), 100);
+        }
+        return;
+      }
+      if (button.dataset.action === "backspace") {
+        pinBuffer = pinBuffer.slice(0, -1); renderDots();
+      } else if (button.dataset.action === "clear") {
+        clearBuffer();
+      }
+    });
+    primary.onclick = async () => run(async () => {
       if (!supabase.auth.signInWithPasskey) throw new Error("Passkey belum tersedia di browser ini.");
       const { data, error } = await supabase.auth.signInWithPasskey();
       if (error) throw error;
@@ -130,7 +210,7 @@ export function initPersonalSecurity(supabase) {
       if (!supabase.auth.registerPasskey) throw new Error("Passkey belum tersedia. Perbarui browser atau coba perangkat lain.");
       const { data, error } = await supabase.auth.registerPasskey();
       if (error) throw error;
-      message("Passkey berhasil didaftarkan.");
+      message("Passkey berhasil didaftarkan.", true);
       register.textContent = "Passkey berhasil ditambahkan";
     });
 
@@ -140,11 +220,11 @@ export function initPersonalSecurity(supabase) {
     } catch (error) {
       $("rsSecurityTitle").textContent = "Keamanan belum terhubung.";
       $("rsSecurityDescription").textContent = "RamaSpace belum bisa memverifikasi status PIN. Aplikasi tetap terkunci sampai layanan keamanan tersedia.";
-      fields.innerHTML = "";
+      keypad.hidden = true;
+      $("rsPinDots").hidden = true;
       primary.textContent = "Coba lagi";
-      passkey.hidden = true;
-      register.hidden = true;
       primary.onclick = () => window.location.reload();
+      register.hidden = true;
       setLocked(true);
       message(error.message || "Layanan keamanan tidak tersedia.");
       return;
@@ -153,7 +233,7 @@ export function initPersonalSecurity(supabase) {
     const storedLock = (() => { try { return localStorage.getItem(LOCK_KEY) === "1"; } catch { return false; } })();
     let last = activityTime();
     if (!last) { setActivity(); last = Date.now(); }
-    if (!pinEnabled) { setLocked(true); renderPinSetup(); }
+    if (!pinEnabled) { renderPinSetup(); setLocked(true); }
     else {
       renderUnlock();
       if (storedLock || Date.now() - last >= LOCK_AFTER) setLocked(true);
@@ -163,17 +243,13 @@ export function initPersonalSecurity(supabase) {
     events.forEach(name => document.addEventListener(name, () => { if (!locked) setActivity(); }, { passive: true }));
     window.addEventListener("storage", event => {
       if (event.key === LOCK_KEY && event.newValue === "1" && !locked) setLocked(true);
-      if (event.key === ACTIVITY_KEY && !locked) { /* shared activity timestamp is checked by the timer */ }
     });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible" || locked) return;
-      const elapsed = Date.now() - activityTime();
-      if (elapsed >= LOCK_AFTER) setLocked(true);
+      if (Date.now() - activityTime() >= LOCK_AFTER) setLocked(true);
     });
     setInterval(() => {
-      if (locked) return;
-      const elapsed = Date.now() - activityTime();
-      if (elapsed >= LOCK_AFTER) setLocked(true);
+      if (!locked && Date.now() - activityTime() >= LOCK_AFTER) setLocked(true);
     }, 1000);
   })();
   return window.__ramaPersonalSecurityReady;

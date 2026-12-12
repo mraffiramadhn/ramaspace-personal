@@ -297,7 +297,7 @@ async function renderDecryptedCards(){
       if(row.card_type==='payment'){
         const cvvWrap=document.createElement('div');cvvWrap.className='card-data-row';cvvWrap.style.marginTop='9px';
         const cvv=document.createElement('input');cvv.type='password';cvv.inputMode='numeric';cvv.maxLength=4;cvv.autocomplete='off';cvv.placeholder='CVV sementara · tidak disimpan';cvv.setAttribute('aria-label','CVV sementara');cvv.style.maxWidth='190px';cvv.style.padding='9px';cvv.style.borderRadius='10px';
-        const cvvCopy=document.createElement('button');cvvCopy.type='button';cvvCopy.className='secondary';cvvCopy.textContent='Salin CVV';cvvCopy.addEventListener('click',async()=>{if(!/^\\d{3,4}$/.test(cvv.value)){message('cardMessage','Masukkan CVV 3–4 digit hanya untuk disalin sementara.');return}const temporary=cvv.value;cvv.value='';try{await copyCardValue(temporary)}catch(e){message('cardMessage',e.message||'Gagal menyalin CVV.')}});
+        const cvvCopy=document.createElement('button');cvvCopy.type='button';cvvCopy.className='secondary';cvvCopy.textContent='Salin CVV';cvvCopy.addEventListener('click',async()=>{if(!/^\d{3,4}$/.test(cvv.value)){message('cardMessage','Masukkan CVV 3–4 digit hanya untuk disalin sementara.');return}const temporary=cvv.value;cvv.value='';try{await copyCardValue(temporary)}catch(e){message('cardMessage',e.message||'Gagal menyalin CVV.')}});
         cvvWrap.append(cvv,cvvCopy);card.appendChild(cvvWrap);
       }
       if(data.expiry)card.appendChild(cardFieldRow('Masa berlaku',data.expiry,true));
@@ -317,7 +317,7 @@ async function openCardWallet(){
   if(!unlocked||!cardPinKey)throw Error('Buka vault terlebih dahulu.');
   const pin=prompt('Masukkan PIN Documents untuk membuka Card Wallet selama 15 detik:');
   if(pin===null)return;
-  if(!/^\\d{6}$/.test(pin))throw Error('PIN harus tepat 6 digit.');
+  if(!/^\d{6}$/.test(pin))throw Error('PIN harus tepat 6 digit.');
   const candidate=await pinVerifierWithKey(cardPinKey,pin);
   if(!equalText(candidate,vaultRecord.pin_verifier))throw Error('PIN tidak cocok.');
   if(cardAccessTimer)clearTimeout(cardAccessTimer);
@@ -339,7 +339,7 @@ async function saveCard(){
     const payload={title,holder,number,photoFront,photoBack,notes:$('cardNotes').value.trim()};
     if(type==='payment'){
       payload.issuer=$('cardIssuer').value.trim();payload.network=$('cardNetwork').value.trim();payload.expiry=$('cardExpiry').value.trim();
-      if(payload.expiry&&!/^(0[1-9]|1[0-2])\\/\\d{2}$/.test(payload.expiry))throw Error('Masa berlaku gunakan format MM/YY.');
+      if(payload.expiry&&!/^(0[1-9]|1[0-2])\/\d{2}$/.test(payload.expiry))throw Error('Masa berlaku gunakan format MM/YY.');
     }else{payload.issueDate=$('cardIssueDate').value;payload.expiryDate=$('cardExpiryDate').value}
     const iv=randomBytes(12),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},vaultKey,encoder.encode(JSON.stringify(payload)));
     const {error}=await supabase.from('documents_cards').insert({user_id:user.id,card_type:type,encrypted_payload:b64(new Uint8Array(cipher)),encrypted_payload_iv:b64(iv)});

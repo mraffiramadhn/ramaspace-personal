@@ -224,6 +224,7 @@ body.feature-modal-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.name-picker-backdrop,.name-picker-card{transition:none!important}}
 
 
+#financeSelectParking{display:none!important;visibility:hidden!important;position:absolute!important;left:-10000px!important;width:0!important;height:0!important;overflow:hidden!important}
 /* Refine the shared value picker trigger and modal header across every feature */
 .feature-modal-dialog{overflow-y:auto;overscroll-behavior:contain}
 .feature-modal-header{
@@ -422,31 +423,34 @@ function closeNamePicker(){
  if(previousNameTrigger)previousNameTrigger.focus();
  activeNameSelect=null;previousNameTrigger=null;
 }
-function hideNativeSelect(select){
- select.hidden=true;
- select.setAttribute('hidden','');
- select.style.cssText='display:none!important;visibility:hidden!important;width:0!important;height:0!important;position:absolute!important;pointer-events:none!important';
- select.setAttribute('aria-hidden','true');
+const selectParking=document.createElement('div');
+selectParking.id='financeSelectParking';
+selectParking.hidden=true;
+selectParking.setAttribute('aria-hidden','true');
+selectParking.style.cssText='display:none!important;visibility:hidden!important;width:0!important;height:0!important;overflow:hidden!important;position:absolute!important;left:-10000px!important;top:-10000px!important';
+document.body.appendChild(selectParking);
+function parkNativeSelect(select){
+ select.classList.add('picker-native-select');
+ select.hidden=true;select.setAttribute('hidden','');
+ select.style.cssText='display:none!important;visibility:hidden!important;width:0!important;height:0!important;position:absolute!important;left:-10000px!important;top:-10000px!important;pointer-events:none!important';
+ select.setAttribute('aria-hidden','true');select.removeAttribute('required');
+ selectParking.appendChild(select);
 }
 function attachValuePicker(select){
  if(pickerTrigger(select))return;
- select.classList.add('picker-native-select');
- select.hidden=true;
- select.setAttribute('hidden','');
- select.style.cssText='display:none!important;visibility:hidden!important;width:0!important;height:0!important;position:absolute!important;pointer-events:none!important';
- select.setAttribute('aria-hidden','true');
- select.removeAttribute('required');
  const trigger=document.createElement('button');trigger.type='button';trigger.className='floating-select-trigger';trigger.dataset.floatingSelect=select.id;trigger.setAttribute('aria-haspopup','dialog');
  trigger.innerHTML='<span class="trigger-placeholder"></span><span class="trigger-chevron">⌄</span>';
  select.insertAdjacentElement('afterend',trigger);
+ parkNativeSelect(select);
  syncNameTrigger(select);
  trigger.addEventListener('click',()=>openValuePicker(select,trigger));
  select.addEventListener('change',()=>syncNameTrigger(select));
 }
 document.querySelectorAll('select').forEach(select=>{
  if(select.id==='reimburseSourcePerson'||select.id==='reimbursePersonView'){
-  const trigger=pickerTrigger(select);if(trigger)trigger.addEventListener('click',()=>openValuePicker(select,trigger));
-  select.classList.add('picker-native-select');select.hidden=true;select.setAttribute('hidden','');select.style.cssText='display:none!important;visibility:hidden!important;width:0!important;height:0!important;position:absolute!important;pointer-events:none!important';select.setAttribute('aria-hidden','true');select.removeAttribute('required');syncNameTrigger(select);
+  const trigger=pickerTrigger(select);
+  if(trigger)trigger.addEventListener('click',()=>openValuePicker(select,trigger));
+  parkNativeSelect(select);syncNameTrigger(select);
  }else attachValuePicker(select);
 });
 namePickerOptions.addEventListener('click',event=>{

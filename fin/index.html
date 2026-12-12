@@ -198,6 +198,11 @@ body.feature-modal-open{overflow:hidden}
 @media(max-width:600px){.feature-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.feature-nav button{min-height:68px;padding:11px!important}.feature-nav button strong{font-size:12px}.feature-nav button span{font-size:9px}.feature-modal{padding:8px;align-items:center}.feature-modal-dialog{width:100%;max-height:94dvh;border-radius:17px;padding:14px}.feature-modal-header{top:-14px}}
 @media(prefers-reduced-motion:reduce){.feature-modal-dialog{animation:none}}
 
+.picker-native-select{display:none!important}
+.name-picker-empty{padding:18px;border:1px dashed color-mix(in srgb,var(--cyan) 30%,var(--line));border-radius:15px;color:var(--muted);text-align:center;font-size:13px;font-weight:600}
+.name-picker-card{max-height:min(82dvh,720px);overflow:auto;scrollbar-width:thin}
+.name-picker-option{min-height:66px;transition:transform .16s,border-color .16s,background .16s}
+.name-picker-option:active{transform:scale(.985)}
 /* Floating name picker — premium compact modal */
 .name-picker-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:20px;background:rgba(8,13,20,.58);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);opacity:0;transition:opacity .2s ease}
 .name-picker-backdrop[hidden]{display:none!important}
@@ -359,13 +364,64 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 })();
 const featureModal=document.getElementById('featureModal'),featureDialog=featureModal.querySelector('.feature-modal-dialog'),featureTitle=document.getElementById('featureModalTitle'),closeFeatureModal=()=>{featureModal.hidden=true;document.body.classList.remove('feature-modal-open');document.querySelectorAll('[data-feature-panel]').forEach(panel=>panel.hidden=true);document.querySelectorAll('#featureNav [data-feature]').forEach(item=>item.setAttribute('aria-pressed','false'));};document.getElementById('featureNav').addEventListener('click',e=>{const button=e.target.closest('[data-feature]');if(!button)return;const selected=button.dataset.feature;const titles={assets:'Aset & Target',reimburse:'Reimburse',transfer:'Transfer',liabilities:'Kewajiban',transactions:'Transaksi',settings:'Pengaturan & Backup'};document.querySelectorAll('[data-feature-panel]').forEach(panel=>{panel.hidden=panel.dataset.featurePanel!==selected});featureTitle.textContent=titles[selected]||'Fitur';featureModal.hidden=false;document.body.classList.add('feature-modal-open');document.querySelectorAll('#featureNav [data-feature]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));featureDialog.focus();});document.getElementById('closeFeatureModal').addEventListener('click',closeFeatureModal);featureModal.addEventListener('click',e=>{if(e.target.matches('[data-close-feature]'))closeFeatureModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!featureModal.hidden)closeFeatureModal()});
 
-const namePickerBackdrop=document.getElementById('namePickerBackdrop'),namePickerOptions=document.getElementById('namePickerOptions');let activeNameSelect=null,previousNameTrigger=null;
-function closeNamePicker(){namePickerBackdrop.classList.remove('is-open');namePickerBackdrop.setAttribute('aria-hidden','true');setTimeout(()=>{namePickerBackdrop.hidden=true},190);if(previousNameTrigger)previousNameTrigger.focus();activeNameSelect=null}
-function syncNameTrigger(select){const trigger=document.querySelector('[data-floating-select="'+select.id+'"]');if(!trigger)return;const label=trigger.querySelector('.trigger-placeholder');label.textContent=select.value||'Pilih nama...';label.classList.toggle('trigger-placeholder',!select.value)}
-document.querySelectorAll('[data-floating-select]').forEach(trigger=>{const select=document.getElementById(trigger.dataset.floatingSelect);syncNameTrigger(select);trigger.addEventListener('click',()=>{activeNameSelect=select;previousNameTrigger=trigger;document.getElementById('namePickerTitle').textContent=select.id==='reimburseSourcePerson'?'Ditagihkan kepada':'Pilih nama';namePickerOptions.innerHTML=[...select.options].filter(option=>option.value).map(option=>'<button type="button" class="name-picker-option" data-name-value="'+esc(option.value)+'" aria-pressed="'+String(select.value===option.value)+'"><span class="name-picker-avatar">'+esc(option.textContent.trim().charAt(0).toUpperCase())+'</span><span class="name-picker-option-copy"><strong>'+esc(option.textContent.trim())+'</strong><small>'+ (select.id==='reimburseSourcePerson'?'Pihak pengganti biaya':'Lihat ringkasan reimburse')+'</small></span><span class="name-picker-check">✓</span></button>').join('');namePickerBackdrop.hidden=false;namePickerBackdrop.setAttribute('aria-hidden','false');requestAnimationFrame(()=>namePickerBackdrop.classList.add('is-open'));const first=namePickerOptions.querySelector('button');if(first)first.focus()})});
-namePickerOptions.addEventListener('click',event=>{const option=event.target.closest('[data-name-value]');if(!option||!activeNameSelect)return;activeNameSelect.value=option.dataset.nameValue;syncNameTrigger(activeNameSelect);activeNameSelect.dispatchEvent(new Event('change',{bubbles:true}));closeNamePicker()});
-document.getElementById('closeNamePicker').addEventListener('click',closeNamePicker);namePickerBackdrop.addEventListener('click',event=>{if(event.target===namePickerBackdrop)closeNamePicker()});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!namePickerBackdrop.hidden)closeNamePicker()});
-
+const namePickerBackdrop=document.getElementById('namePickerBackdrop'),namePickerOptions=document.getElementById('namePickerOptions'),namePickerTitle=document.getElementById('namePickerTitle');
+let activeNameSelect=null,previousNameTrigger=null;
+const pickerLabels={assetType:'Jenis aset',assetLocked:'Status penguncian',assetTax:'Pengaturan pajak',assetTaxCategory:'Kategori pajak',reimburseSourcePerson:'Ditagihkan kepada',reimbursePersonView:'Pilih nama',transferFrom:'Pilih poket sumber',transferTo:'Pilih poket tujuan',txType:'Jenis transaksi',txAsset:'Sumber dana / aset-poket'};
+function pickerTrigger(select){return document.querySelector('[data-floating-select="'+select.id+'"]')}
+function syncNameTrigger(select){
+ const trigger=pickerTrigger(select);if(!trigger)return;
+ const label=trigger.querySelector('.trigger-placeholder');
+ const selected=[...select.options].find(option=>option.value===select.value);
+ const placeholder=[...select.options].find(option=>option.value==='');
+ label.textContent=selected?selected.textContent.trim():(placeholder?.textContent.trim()||'Pilih...');
+ label.classList.toggle('trigger-placeholder',!selected);
+ trigger.setAttribute('aria-label',(pickerLabels[select.id]||'Pilih opsi')+': '+label.textContent);
+}
+function syncAllPickerTriggers(){document.querySelectorAll('select').forEach(select=>syncNameTrigger(select))}
+function openValuePicker(select,trigger){
+ activeNameSelect=select;previousNameTrigger=trigger;
+ namePickerTitle.textContent=pickerLabels[select.id]||select.closest('.field')?.querySelector('label')?.textContent||'Pilih opsi';
+ const options=[...select.options].filter(option=>option.value!==''&&!option.disabled);
+ namePickerOptions.innerHTML=options.length?options.map(option=>{
+  const value=esc(option.value),text=esc(option.textContent.trim()),selected=select.value===option.value;
+  const sub=select.id==='reimburseSourcePerson'||select.id==='reimbursePersonView'?'Pihak pengganti biaya':(select.id==='transferFrom'||select.id==='transferTo'||select.id==='txAsset'?'Pilih rekening atau poket ini':'Pilih opsi ini');
+  return '<button type="button" class="name-picker-option" data-name-value="'+value+'" aria-pressed="'+String(selected)+'"><span class="name-picker-avatar">'+esc(option.textContent.trim().charAt(0).toUpperCase())+'</span><span class="name-picker-option-copy"><strong>'+text+'</strong><small>'+sub+'</small></span><span class="name-picker-check">✓</span></button>'
+ }).join(''):'<div class="name-picker-empty">Belum ada pilihan yang tersedia.</div>';
+ namePickerBackdrop.hidden=false;namePickerBackdrop.setAttribute('aria-hidden','false');
+ requestAnimationFrame(()=>{namePickerBackdrop.classList.add('is-open');const selected=namePickerOptions.querySelector('[aria-pressed="true"]');(selected||namePickerOptions.querySelector('button'))?.focus()});
+}
+function closeNamePicker(){
+ namePickerBackdrop.classList.remove('is-open');namePickerBackdrop.setAttribute('aria-hidden','true');
+ setTimeout(()=>{namePickerBackdrop.hidden=true},190);
+ if(previousNameTrigger)previousNameTrigger.focus();
+ activeNameSelect=null;previousNameTrigger=null;
+}
+function attachValuePicker(select){
+ if(pickerTrigger(select))return;
+ select.classList.add('picker-native-select');
+ select.removeAttribute('required');
+ const trigger=document.createElement('button');trigger.type='button';trigger.className='floating-select-trigger';trigger.dataset.floatingSelect=select.id;trigger.setAttribute('aria-haspopup','dialog');
+ trigger.innerHTML='<span class="trigger-placeholder"></span><span class="trigger-chevron">⌄</span>';
+ select.insertAdjacentElement('afterend',trigger);
+ syncNameTrigger(select);
+ trigger.addEventListener('click',()=>openValuePicker(select,trigger));
+ select.addEventListener('change',()=>syncNameTrigger(select));
+}
+document.querySelectorAll('select').forEach(select=>{
+ if(select.id==='reimburseSourcePerson'||select.id==='reimbursePersonView'){
+  const trigger=pickerTrigger(select);if(trigger)trigger.addEventListener('click',()=>openValuePicker(select,trigger));
+  select.classList.add('picker-native-select');select.removeAttribute('required');syncNameTrigger(select);
+ }else attachValuePicker(select);
+});
+namePickerOptions.addEventListener('click',event=>{
+ const option=event.target.closest('[data-name-value]');if(!option||!activeNameSelect)return;
+ activeNameSelect.value=option.dataset.nameValue;syncNameTrigger(activeNameSelect);
+ activeNameSelect.dispatchEvent(new Event('change',{bubbles:true}));closeNamePicker();
+});
+document.getElementById('closeNamePicker').addEventListener('click',closeNamePicker);
+namePickerBackdrop.addEventListener('click',event=>{if(event.target===namePickerBackdrop)closeNamePicker()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!namePickerBackdrop.hidden)closeNamePicker()});
+document.querySelectorAll('form').forEach(form=>form.addEventListener('reset',()=>requestAnimationFrame(syncAllPickerTriggers)));
 const KEY='rama-finance-dashboard-v1';
 const SUPABASE_URL='https://kqsbmiezntzcflxnozhk.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_osCbK-oQHAqQ_kFgncxXNw_ASOvPo6n';
@@ -390,7 +446,7 @@ function render(){
  document.getElementById('assetRows').innerHTML=state.assets.map(a=>{const accrued=accruedReturn(a),value=Number(a.amount||0)+accrued;const detail=['Deposito','Investasi'].includes(a.type)?'<div class="small">'+(a.locked?'Terkunci':'Tidak terkunci')+(a.startDate?' • Dibuat '+esc(a.startDate):'')+(Number(a.interestRate)>0?' • Bunga '+esc(a.interestRate)+'% p.a.':'')+(a.maturity?' • Jatuh tempo '+esc(a.maturity):'')+(a.tenor?' • Tenor '+esc(a.tenor)+' bln':'')+(a.tax?' • Pajak '+(a.taxCategory==='bond'?'10%':'20%'):' • Tanpa pajak')+'</div>':(a.locked?'<div class="small">Terkunci</div>':'<div class="small">Tidak terkunci</div>');return '<tr><td>'+esc(a.name)+(a.note?'<div class="small">'+esc(a.note)+'</div>':'')+'</td><td>'+esc(a.type)+'</td><td class="amount">'+rupiah(value)+(['Deposito','Investasi'].includes(a.type)?'<div class="small">Pokok '+rupiah(a.amount)+'</div>':'')+'</td><td>'+detail+'</td><td class="amount">'+(['Deposito','Investasi'].includes(a.type)?rupiah(accrued)+'<div class="small">Estimasi akrual bersih</div>':'—')+'</td><td><button class="danger" data-del-asset="'+a.id+'">Hapus</button></td></tr>'}).join('');
  document.getElementById('assetEmpty').style.display=state.assets.length?'none':'block';
  const txAsset=document.getElementById('txAsset'),selectedAsset=txAsset.value;txAsset.innerHTML='<option value="">Pilih aset atau poket</option>'+state.assets.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' — '+rupiah(a.amount)+'</option>').join('');if(state.assets.some(a=>a.id===selectedAsset))txAsset.value=selectedAsset;
- ['transferFrom','transferTo'].forEach(idName=>{const el=document.getElementById(idName),selected=el.value;el.innerHTML='<option value="">Pilih '+(idName==='transferFrom'?'sumber':'tujuan')+'</option>'+state.assets.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' — '+rupiah(a.amount)+'</option>').join('');if(state.assets.some(a=>a.id===selected))el.value=selected});
+ ['transferFrom','transferTo'].forEach(idName=>{const el=document.getElementById(idName),selected=el.value;el.innerHTML='<option value="">Pilih '+(idName==='transferFrom'?'sumber':'tujuan')+'</option>'+state.assets.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' — '+rupiah(a.amount)+'</option>').join('');if(state.assets.some(a=>a.id===selected))el.value=selected});syncAllPickerTriggers();
  document.getElementById('debtRows').innerHTML=(state.liabilities||[]).map(d=>'<tr><td>'+esc(d.name)+'</td><td class="amount">'+rupiah(d.amount)+'</td><td>'+esc(d.note)+'</td><td><button class="danger" data-del-debt="'+d.id+'">Hapus</button></td></tr>').join('');
  document.getElementById('debtEmpty').style.display=(state.liabilities||[]).length?'none':'block';
  document.getElementById('txRows').innerHTML=[...state.transactions].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>'<tr><td>'+esc(t.date)+'</td><td>'+ (t.type==='income'?'Pemasukan':'Pengeluaran')+'</td><td>'+esc(t.category)+'</td><td>'+esc(t.assetName||(state.assets.find(a=>a.id===t.assetId)||{}).name||'—')+'</td><td class="amount">'+rupiah(t.amount)+'</td><td>'+esc(t.note)+'</td><td><div class="actions" style="margin:0"><button class="secondary" type="button" data-edit-tx="'+t.id+'">Edit</button><button class="danger" type="button" data-del-tx="'+t.id+'">Hapus</button></div></td></tr>').join('');

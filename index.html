@@ -32,25 +32,25 @@
   </style>
 </head>
 <body data-theme="dark" class="min-h-screen">
-  <div class="max-w-7xl mx-auto min-h-screen px-5 sm:px-8 lg:px-12 py-7 sm:py-10 flex flex-col">
-    <header class="flex items-center justify-end mb-7 sm:mb-10">
+  <div class="max-w-7xl mx-auto min-h-screen px-4 sm:px-8 lg:px-12 py-5 sm:py-10 flex flex-col">
+    <header class="flex items-center justify-end mb-5 sm:mb-10">
       <button id="themeToggle" class="theme-switch rounded-full px-4 py-2.5 flex items-center gap-2 text-sm font-bold" aria-label="Ganti tema">
         <i data-lucide="sun-moon" class="w-4 h-4"></i><span id="themeLabel">Light mode</span>
       </button>
     </header>
     <main id="app" class="flex-1">
       <section id="homeView" class="view">
-        <div class="mb-12 sm:mb-16">
-          <h1 id="greeting" class="font-black tracking-[-.065em] leading-[.98] text-[clamp(3.25rem,9vw,7.2rem)] max-w-5xl">Selamat Pagi,<br class="hidden sm:block"> Rama!</h1>
-          <p id="today" class="mt-6 text-base sm:text-xl font-bold tracking-wide" style="color:var(--muted)">Today</p>
+        <div class="mb-9 sm:mb-16">
+          <h1 id="greeting" class="font-black tracking-[-.065em] leading-[.98] text-[clamp(2.8rem,9vw,7.2rem)] max-w-5xl">Selamat Pagi,<br class="hidden sm:block"> Rama!</h1>
+          <p id="today" class="mt-4 sm:mt-6 text-sm sm:text-xl font-bold tracking-wide" style="color:var(--muted)">Today</p>
         </div>
-        <div id="menuGrid" class="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-          <button class="menu-card text-left rounded-[2rem] p-5 sm:p-8 min-h-[150px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="schedule"><i data-lucide="calendar-clock" class="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-xl sm:text-3xl font-extrabold tracking-tight">Schedule</span><span class="block mt-1 text-xs sm:text-base font-bold opacity-85">Agenda dan Pengingat</span></span></button>
-          <button class="menu-card text-left rounded-[2rem] p-5 sm:p-8 min-h-[150px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="finance"><i data-lucide="wallet-cards" class="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-xl sm:text-3xl font-extrabold tracking-tight">Finance</span><span class="block mt-1 text-xs sm:text-base font-bold opacity-85">Website Finansial</span></span></button>
-          <button class="menu-card text-left rounded-[2rem] p-5 sm:p-8 min-h-[150px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="documents"><i data-lucide="folder" class="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-xl sm:text-3xl font-extrabold tracking-tight">Documents</span><span class="block mt-1 text-xs sm:text-base font-bold opacity-85">Dokumen Pribadi</span></span></button>
-          <button class="menu-card text-left rounded-[2rem] p-5 sm:p-8 min-h-[150px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="treasury"><i data-lucide="vault" class="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-xl sm:text-3xl font-extrabold tracking-tight">Treasury</span><span class="block mt-1 text-xs sm:text-base font-bold opacity-85">Website Perbendaharaan</span></span></button>
-          <button class="menu-card text-left rounded-[2rem] p-5 sm:p-8 min-h-[150px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="milestone"><i data-lucide="target" class="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-xl sm:text-3xl font-extrabold tracking-tight">Milestone</span><span class="block mt-1 text-xs sm:text-base font-bold opacity-85">Target Pribadi</span></span></button>
-          <button class="menu-card text-left rounded-[2rem] p-5 sm:p-8 min-h-[150px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="productivity"><i data-lucide="chart-no-axes-column-increasing" class="w-10 h-10 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-xl sm:text-3xl font-extrabold tracking-tight">Produktivitas</span><span class="block mt-1 text-xs sm:text-base font-bold opacity-85">Aktivitas dan Jurnal Harian</span></span></button>
+        <div id="menuGrid" class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+          <button class="menu-card text-left rounded-[1.6rem] p-4 sm:p-8 min-h-[132px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="schedule"><i data-lucide="calendar-clock" class="w-9 h-9 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-lg sm:text-3xl font-extrabold tracking-tight">Schedule</span><span class="block mt-1 text-[11px] sm:text-base font-bold opacity-85">Agenda dan Pengingat</span></span></button>
+          <button class="menu-card text-left rounded-[1.6rem] p-4 sm:p-8 min-h-[132px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="finance"><i data-lucide="wallet-cards" class="w-9 h-9 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-lg sm:text-3xl font-extrabold tracking-tight">Finance</span><span class="block mt-1 text-[11px] sm:text-base font-bold opacity-85">Website Finansial</span></span></button>
+          <button class="menu-card text-left rounded-[1.6rem] p-4 sm:p-8 min-h-[132px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="documents"><i data-lucide="folder" class="w-9 h-9 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-lg sm:text-3xl font-extrabold tracking-tight">Documents</span><span class="block mt-1 text-[11px] sm:text-base font-bold opacity-85">Dokumen Pribadi</span></span></button>
+          <button class="menu-card text-left rounded-[1.6rem] p-4 sm:p-8 min-h-[132px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="treasury"><i data-lucide="vault" class="w-9 h-9 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-lg sm:text-3xl font-extrabold tracking-tight">Treasury</span><span class="block mt-1 text-[11px] sm:text-base font-bold opacity-85">Website Perbendaharaan</span></span></button>
+          <button class="menu-card text-left rounded-[1.6rem] p-4 sm:p-8 min-h-[132px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="milestone"><i data-lucide="target" class="w-9 h-9 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-lg sm:text-3xl font-extrabold tracking-tight">Milestone</span><span class="block mt-1 text-[11px] sm:text-base font-bold opacity-85">Target Pribadi</span></span></button>
+          <button class="menu-card text-left rounded-[1.6rem] p-4 sm:p-8 min-h-[132px] sm:min-h-[205px] flex flex-col items-start justify-between" data-module="productivity"><i data-lucide="chart-no-axes-column-increasing" class="w-9 h-9 sm:w-14 sm:h-14 stroke-[1.7]"></i><span><span class="block text-lg sm:text-3xl font-extrabold tracking-tight">Produktivitas</span><span class="block mt-1 text-[11px] sm:text-base font-bold opacity-85">Aktivitas dan Jurnal Harian</span></span></button>
         </div>
       </section>
       <section id="moduleView" class="view hidden">
@@ -59,7 +59,7 @@
         <div id="moduleContent" class="module-panel rounded-[2rem] p-5 sm:p-8"></div>
       </section>
     </main>
-    <footer class="pt-16 sm:pt-24 pb-2 text-sm sm:text-base font-extrabold tracking-wide" style="color:var(--muted)">@2026 ramaspace.my.id</footer>
+    <footer class="pt-12 sm:pt-24 pb-2 text-sm sm:text-base font-extrabold tracking-wide" style="color:var(--muted)">@2026 ramaspace.my.id</footer>
   </div>
 <script>
 (() => {

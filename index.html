@@ -135,7 +135,7 @@
   }
   function normalizeUrl(value){let raw=value.trim();if(!raw)return'';if(!/^https?:\/\//i.test(raw))raw='https://'+raw;try{const u=new URL(raw);return['http:','https:'].includes(u.protocol)?u.href:'';}catch{return'';}}
   function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-  document.querySelectorAll('[data-module]').forEach(card=>card.addEventListener('click',()=>{const key=card.dataset.module;if(key==='finance'){window.location.href='/fin/';return;}if(key==='treasury'){window.location.href='https://ramaspace.my.id/treasury';return;}showModule(key)}));
+  document.querySelectorAll('[data-module]').forEach(card=>card.addEventListener('click',()=>{const key=card.dataset.module;if(key==='finance'){window.location.href='/fin/';return;}if(key==='documents'){window.location.href='/doc/';return;}if(key==='treasury'){window.location.href='https://ramaspace.my.id/treasury';return;}showModule(key)}));
   updateDateGreeting();setInterval(updateDateGreeting,60000);lucide.createIcons();
 })();
 </script>

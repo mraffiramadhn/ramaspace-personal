@@ -422,10 +422,18 @@ function closeNamePicker(){
  if(previousNameTrigger)previousNameTrigger.focus();
  activeNameSelect=null;previousNameTrigger=null;
 }
+function hideNativeSelect(select){
+ select.hidden=true;
+ select.setAttribute('hidden','');
+ select.style.cssText='display:none!important;visibility:hidden!important;width:0!important;height:0!important;position:absolute!important;pointer-events:none!important';
+ select.setAttribute('aria-hidden','true');
+}
 function attachValuePicker(select){
  if(pickerTrigger(select))return;
  select.classList.add('picker-native-select');
- select.style.setProperty('display','none','important');
+ select.hidden=true;
+ select.setAttribute('hidden','');
+ select.style.cssText='display:none!important;visibility:hidden!important;width:0!important;height:0!important;position:absolute!important;pointer-events:none!important';
  select.setAttribute('aria-hidden','true');
  select.removeAttribute('required');
  const trigger=document.createElement('button');trigger.type='button';trigger.className='floating-select-trigger';trigger.dataset.floatingSelect=select.id;trigger.setAttribute('aria-haspopup','dialog');
@@ -438,7 +446,7 @@ function attachValuePicker(select){
 document.querySelectorAll('select').forEach(select=>{
  if(select.id==='reimburseSourcePerson'||select.id==='reimbursePersonView'){
   const trigger=pickerTrigger(select);if(trigger)trigger.addEventListener('click',()=>openValuePicker(select,trigger));
-  select.classList.add('picker-native-select');select.style.setProperty('display','none','important');select.setAttribute('aria-hidden','true');select.removeAttribute('required');syncNameTrigger(select);
+  select.classList.add('picker-native-select');select.hidden=true;select.setAttribute('hidden','');select.style.cssText='display:none!important;visibility:hidden!important;width:0!important;height:0!important;position:absolute!important;pointer-events:none!important';select.setAttribute('aria-hidden','true');select.removeAttribute('required');syncNameTrigger(select);
  }else attachValuePicker(select);
 });
 namePickerOptions.addEventListener('click',event=>{

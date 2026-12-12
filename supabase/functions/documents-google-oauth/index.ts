@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.105.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const APP_ORIGIN = "https://personal.ramaspace.my.id";

@@ -236,7 +236,8 @@ export function initPersonalSecurity(supabase) {
     if (!pinEnabled) { renderPinSetup(); setLocked(true); }
     else {
       renderUnlock();
-      if (storedLock || Date.now() - last >= LOCK_AFTER) setLocked(true);
+      // Every fresh app/page launch starts locked, including Android force-stop/reopen.
+      setLocked(true);
     }
 
     const events = ["pointerdown", "keydown", "touchstart", "scroll"];
@@ -245,8 +246,16 @@ export function initPersonalSecurity(supabase) {
       if (event.key === LOCK_KEY && event.newValue === "1" && !locked) setLocked(true);
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState !== "visible" || locked) return;
-      if (Date.now() - activityTime() >= LOCK_AFTER) setLocked(true);
+      // Lock as soon as the app is backgrounded or the screen is left.
+      if (document.visibilityState === "hidden") {
+        if (!locked) setLocked(true);
+        return;
+      }
+      if (!locked && Date.now() - activityTime() >= LOCK_AFTER) setLocked(true);
+    });
+    // Persist the lock when the browser/app is closed or navigated away.
+    window.addEventListener("pagehide", () => {
+      try { localStorage.setItem(LOCK_KEY, "1"); } catch {}
     });
     setInterval(() => {
       if (!locked && Date.now() - activityTime() >= LOCK_AFTER) setLocked(true);

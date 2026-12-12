@@ -100,20 +100,37 @@ export function initPersonalSecurity(supabase) {
     function setKeypadDisabled(value) {
       keypad.querySelectorAll("button").forEach(button => button.disabled = value);
     }
+    let idleTimer = null;
+    function activityTime() {
+      try { return Number(localStorage.getItem(ACTIVITY_KEY)) || 0; } catch { return 0; }
+    }
+    function scheduleIdleLock() {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = null;
+      if (locked) return;
+      const remaining = Math.max(0, LOCK_AFTER - (Date.now() - activityTime()));
+      idleTimer = window.setTimeout(() => {
+        if (locked) return;
+        if (Date.now() - activityTime() >= LOCK_AFTER) setLocked(true);
+        else scheduleIdleLock();
+      }, remaining + 50);
+    }
     function setLocked(value) {
       locked = value;
       layer.hidden = !value;
       try { localStorage.setItem(LOCK_KEY, value ? "1" : "0"); } catch {}
-      if (value) clearBuffer();
+      if (value) {
+        if (idleTimer) clearTimeout(idleTimer);
+        idleTimer = null;
+        clearBuffer();
+      } else scheduleIdleLock();
     }
     function setActivity() {
       const now = Date.now();
       if (now - lastTouch < 900) return;
       lastTouch = now;
       try { localStorage.setItem(ACTIVITY_KEY, String(now)); } catch {}
-    }
-    function activityTime() {
-      try { return Number(localStorage.getItem(ACTIVITY_KEY)) || 0; } catch { return 0; }
+      scheduleIdleLock();
     }
     function renderPinSetup() {
       setupStage = "create"; firstPin = ""; clearBuffer();

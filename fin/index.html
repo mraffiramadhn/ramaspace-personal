@@ -222,14 +222,7 @@ body.feature-modal-open{overflow:hidden}
 <body><div class="save-toast" id="saveToast" role="status" aria-live="polite"><span class="save-toast-icon">✓</span><span><strong id="saveToastTitle">Berhasil disimpan</strong><small id="saveToastDetail">Perubahan tersimpan dengan aman.</small></span></div><main class="wrap">
 
 <header class="top"><div><div class="eyebrow">Personal finance</div><h1>Finance Dashboard</h1><p class="sub">Catat pemasukan, pengeluaran, saldo aset, dan perkembangan keuangan pribadi.</p></div><div id="cloudBar"><a class="secondary" href="/" aria-label="Kembali ke RamaSpace">Home</a><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" aria-pressed="true">☀</button><span class="pill" id="cloudStatus">Menghubungkan database…</span><button class="secondary" id="signOutBtn" type="button">Keluar</button></div></header>
-<nav class="feature-nav" id="featureNav" aria-label="Menu fitur">
-<button type="button" data-feature="assets" aria-pressed="false"><strong>Aset & Target</strong><span>Kelola aset dan target tabungan</span></button>
-<button type="button" data-feature="reimburse" aria-pressed="false"><strong>Reimburse</strong><span>Pengajuan dan pelunasan</span></button>
-<button type="button" data-feature="transfer" aria-pressed="false"><strong>Transfer</strong><span>Pindah saldo antar-poket</span></button>
-<button type="button" data-feature="liabilities" aria-pressed="false"><strong>Kewajiban</strong><span>Catat utang dan kewajiban</span></button>
-<button type="button" data-feature="transactions" aria-pressed="false"><strong>Transaksi</strong><span>Pemasukan dan pengeluaran</span></button>
-<button type="button" data-feature="settings" aria-pressed="false"><strong>Pengaturan & Backup</strong><span>Cadangan dan pengelolaan data</span></button>
-</nav>
+
 <section class="grid summary-grid" aria-label="Ringkasan saldo dan finansial">
 <div class="card summary-card"><div class="metric-label">Total Aset</div><div class="metric" id="totalAssets">Rp0</div><div class="metric-note">Nilai seluruh aset, tidak termasuk reimburse</div></div>
 <div class="card summary-card reimburse-summary"><div class="metric-label">Total Reimburse</div><div class="metric" id="totalReimburse">Rp0</div><div class="metric-note">Pengajuan yang masih menunggu pembayaran</div></div>
@@ -240,6 +233,14 @@ body.feature-modal-open{overflow:hidden}
 <div class="card summary-card accrual-summary"><div class="metric-label">Saldo Akrual</div><div class="metric" id="totalAccrual">Rp0</div><div class="metric-note">Estimasi imbal hasil bersih yang telah berjalan</div></div>
 <div class="card summary-card investment-summary"><div class="metric-label">Total Investasi Ditahan</div><div class="metric" id="totalLockedInvestment">Rp0</div><div class="metric-note">Pokok deposito dan investasi berjangka yang masih terkunci</div></div>
 </section>
+<nav class="feature-nav" id="featureNav" aria-label="Menu fitur">
+<button type="button" data-feature="assets" aria-pressed="false"><strong>Aset & Target</strong><span>Kelola aset dan target tabungan</span></button>
+<button type="button" data-feature="reimburse" aria-pressed="false"><strong>Reimburse</strong><span>Pengajuan dan pelunasan</span></button>
+<button type="button" data-feature="transfer" aria-pressed="false"><strong>Transfer</strong><span>Pindah saldo antar-poket</span></button>
+<button type="button" data-feature="liabilities" aria-pressed="false"><strong>Kewajiban</strong><span>Catat utang dan kewajiban</span></button>
+<button type="button" data-feature="transactions" aria-pressed="false"><strong>Transaksi</strong><span>Pemasukan dan pengeluaran</span></button>
+<button type="button" data-feature="settings" aria-pressed="false"><strong>Pengaturan & Backup</strong><span>Cadangan dan pengelolaan data</span></button>
+</nav>
 <div class="feature-modal" id="featureModal" hidden>
 <div class="feature-modal-backdrop" data-close-feature></div>
 <div class="feature-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="featureModalTitle" tabindex="-1">

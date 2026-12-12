@@ -304,18 +304,30 @@ function validateSetup(){const p=$('setupPassword').value,p2=$('setupPassword2')
 async function makeWrappedRecord(raw,password,pin,recoveryKey){const salt=randomBytes(16),recoverySalt=randomBytes(16),pinSalt=randomBytes(16);const passwordKey=await deriveAesKey(password,salt);const recoveryWrappingKey=await deriveAesKey(normalizeRecovery(recoveryKey),recoverySalt);const wrapped=await wrapRaw(raw,passwordKey);const recoveryWrapped=await wrapRaw(raw,recoveryWrappingKey);return{kdf_salt:b64(salt),kdf_iterations:ITERATIONS,wrapped_data_key:wrapped.cipher,wrapped_data_key_iv:wrapped.iv,recovery_salt:b64(recoverySalt),recovery_wrapped_data_key:recoveryWrapped.cipher,recovery_wrapped_data_key_iv:recoveryWrapped.iv,pin_salt:b64(pinSalt),pin_verifier:await pinVerifier(raw,pin,pinSalt),recovery_confirmed_at:new Date().toISOString(),updated_at:new Date().toISOString()}}
 async function unlockWithPassword(password,pin){if(!vaultRecord)throw Error('Konfigurasi vault tidak ditemukan.');if(!/^\d{6}$/.test(pin))throw Error('Masukkan PIN 6 digit.');const wrappingKey=await deriveAesKey(password,unb64(vaultRecord.kdf_salt),vaultRecord.kdf_iterations);const raw=await unwrapRaw(vaultRecord.wrapped_data_key,vaultRecord.wrapped_data_key_iv,wrappingKey);const expected=await pinVerifier(raw,pin,unb64(vaultRecord.pin_salt));if(!equalText(expected,vaultRecord.pin_verifier)){raw.fill(0);throw Error('Password atau PIN Documents tidak cocok.')}cardPinKey=await derivePinVerifierKey(raw,unb64(vaultRecord.pin_salt));vaultKey=await importVaultKey(raw);raw.fill(0);unlocked=true;try{await loadDocuments();await loadCards();show('vaultCard');await loadGoogleStatus()}catch(error){vaultKey=null;unlocked=false;throw error}}
 async function loadDocuments(){
-  const {data,error}=await supabase.from('documents_items').select('id,encrypted_metadata,encrypted_metadata_iv,created_at').eq('user_id',user.id).order('created_at',{ascending:false});
-  if(error)throw error;
+  const [{data:documentItems,error:documentError},{data:identityCards,error:cardError}]=await Promise.all([
+    supabase.from('documents_items').select('id,encrypted_metadata,encrypted_metadata_iv,created_at').eq('user_id',user.id).order('created_at',{ascending:false}),
+    supabase.from('documents_cards').select('id,card_type,encrypted_payload,encrypted_payload_iv,created_at').eq('user_id',user.id).eq('card_type','identity').order('created_at',{ascending:false})
+  ]);
+  if(documentError)throw documentError;
+  if(cardError)throw cardError;
   const rows=[];
-  for(const item of (data||[])){
+  for(const item of (documentItems||[])){
     try{
       const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(item.encrypted_metadata_iv)},vaultKey,unb64(item.encrypted_metadata));
-      rows.push({id:item.id,meta:JSON.parse(decoder.decode(plain)),created_at:item.created_at});
-    }catch{rows.push({id:item.id,meta:{title:'Dokumen tidak dapat dibaca',category:'—'},created_at:item.created_at})}
+      rows.push({id:item.id,meta:JSON.parse(decoder.decode(plain)),created_at:item.created_at,source:'document'});
+    }catch{rows.push({id:item.id,meta:{title:'Dokumen tidak dapat dibaca',category:'—'},created_at:item.created_at,source:'document'})}
   }
+  for(const card of (identityCards||[])){
+    try{
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(card.encrypted_payload_iv)},vaultKey,unb64(card.encrypted_payload));
+      const data=JSON.parse(decoder.decode(plain));
+      rows.push({id:card.id,card_id:card.id,meta:{title:data.title||'Kartu identitas',category:'Kartu identitas'},created_at:card.created_at,source:'identity-card'});
+    }catch{rows.push({id:card.id,card_id:card.id,meta:{title:'Kartu identitas tidak dapat dibaca',category:'Kartu identitas'},created_at:card.created_at,source:'identity-card'})}
+  }
+  rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   $('documentCount').textContent=String(rows.length);
   const root=$('documentsList');
-  if(!rows.length){root.className='empty';root.textContent='Belum ada dokumen. Gunakan formulir di atas untuk menambahkan dokumen.';return}
+  if(!rows.length){root.className='empty';root.textContent='Belum ada dokumen. Tambahkan dokumen atau simpan foto kartu identitas melalui Card Wallet.';return}
   root.className='table-wrap';
   const table=document.createElement('table');
   table.innerHTML='<thead><tr><th>Nama dokumen</th><th>Kategori</th><th>Tanggal ditambahkan</th><th>Aksi</th></tr></thead>';
@@ -326,13 +338,26 @@ async function loadDocuments(){
       const td=document.createElement('td');td.textContent=value;tr.appendChild(td);
     }
     const actionCell=document.createElement('td');
-    const download=document.createElement('button');download.className='secondary';download.type='button';download.textContent='Unduh';
-    download.addEventListener('click',()=>downloadDocument(row.id,row.meta));
-    const remove=document.createElement('button');remove.className='secondary';remove.type='button';remove.textContent='Hapus';remove.style.marginLeft='6px';
-    remove.addEventListener('click',()=>deleteDocument(row.id));
-    actionCell.append(download,remove);tr.appendChild(actionCell);tbody.appendChild(tr);
+    if(row.source==='identity-card'){
+      const open=document.createElement('button');open.className='secondary';open.type='button';open.textContent='Buka kartu';
+      open.addEventListener('click',()=>openArchivedIdentityCard(row.card_id).catch(e=>alert('Kartu gagal dibuka: '+(e.message||'Kesalahan tidak diketahui.'))));
+      actionCell.append(open);
+    }else{
+      const download=document.createElement('button');download.className='secondary';download.type='button';download.textContent='Unduh';
+      download.addEventListener('click',()=>downloadDocument(row.id,row.meta));
+      const remove=document.createElement('button');remove.className='secondary';remove.type='button';remove.textContent='Hapus';remove.style.marginLeft='6px';
+      remove.addEventListener('click',()=>deleteDocument(row.id));
+      actionCell.append(download,remove);
+    }
+    tr.append(actionCell);tbody.appendChild(tr);
   }
   table.appendChild(tbody);root.replaceChildren(table);
+}
+async function openArchivedIdentityCard(cardId){
+  closeDocumentArchiveModal();
+  showCardWalletModal();
+  await loadCards();
+  await openCardDetails(cardId);
 }
 
 async function readCardPhoto(file){
@@ -449,7 +474,7 @@ async function renderDecryptedCards(selectedId){
       for(const [label,src] of [['Depan',data.photoFront],['Belakang',data.photoBack]])if(src){const wrap=document.createElement('div');const cap=document.createElement('p');cap.textContent='Foto '+label;const img=document.createElement('img');img.src=src;img.alt='Foto kartu '+label;wrap.append(cap,img);photos.appendChild(wrap)}
       card.appendChild(photos);
       const edit=document.createElement('button');edit.type='button';edit.className='primary';edit.textContent='Edit detail kartu';edit.style.marginTop='10px';edit.style.marginRight='8px';edit.addEventListener('click',()=>beginCardEdit(row.id).catch(e=>message('cardMessage',e.message||'Tidak dapat memulai edit kartu.')));card.appendChild(edit);
-      const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Hapus kartu';del.style.marginTop='10px';del.addEventListener('click',async()=>{if(Date.now()>cardAccessUntil)return expireCardAccess();if(!confirm('Hapus kartu ini secara permanen?'))return;const {error}=await supabase.from('documents_cards').delete().eq('id',row.id).eq('user_id',user.id);if(error){message('cardMessage','Gagal menghapus kartu: '+error.message);return}await loadCards();expireCardAccess()});card.appendChild(del);
+      const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Hapus kartu';del.style.marginTop='10px';del.addEventListener('click',async()=>{if(Date.now()>cardAccessUntil)return expireCardAccess();if(!confirm('Hapus kartu ini secara permanen?'))return;const {error}=await supabase.from('documents_cards').delete().eq('id',row.id).eq('user_id',user.id);if(error){message('cardMessage','Gagal menghapus kartu: '+error.message);return}await loadCards();await loadDocuments();expireCardAccess()});card.appendChild(del);
       root.appendChild(card);
     }catch{const err=document.createElement('p');err.textContent='Satu kartu tidak dapat didekripsi.';root.appendChild(err)}
   }
@@ -540,7 +565,7 @@ async function saveCard(){
     const result=editingCardId?await supabase.from('documents_cards').update(record).eq('id',editingCardId).eq('user_id',user.id):await supabase.from('documents_cards').insert(record);
     if(result.error)throw result.error;
     const wasEditing=Boolean(editingCardId);resetCardEditor();
-    message('cardMessage',wasEditing?'Detail kartu berhasil diperbarui dan dienkripsi ulang.':'Kartu berhasil dienkripsi dan disimpan.',true);await loadCards();
+    message('cardMessage',wasEditing?'Detail kartu berhasil diperbarui dan dienkripsi ulang.':'Kartu berhasil dienkripsi dan disimpan.',true);await loadCards();await loadDocuments();
   }catch(e){message('cardMessage',e.message||'Kartu gagal disimpan.')}
   finally{setBusy(btn,false)}
 }

@@ -41,9 +41,32 @@
     #portalAuthMessage{min-height:22px;font-size:12px;margin-top:12px}
     #app[hidden],#portalFooter[hidden],#portalAuthGate[hidden]{display:none!important}
 
-  </style>
+  
+/* Documents transition: play on dashboard click before navigating */
+#documentsTransition{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#263b46 0%,#17232d 36%,#101820 72%,#0b1118 100%);color:#f1eee8;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .65s cubic-bezier(.22,.7,.18,1),visibility .65s ease}
+#documentsTransition.is-active{opacity:1;visibility:visible;pointer-events:auto}
+#documentsTransition:before,#documentsTransition:after{content:"";position:absolute;pointer-events:none;border-radius:50%;inset:50% auto auto 50%;transform:translate(-50%,-50%)}
+#documentsTransition:before{width:min(78vw,560px);aspect-ratio:1;border:1px solid rgba(118,171,174,.13);box-shadow:0 0 90px rgba(118,171,174,.08),inset 0 0 80px rgba(118,171,174,.035);animation:docTransitionHalo 5s ease-in-out infinite}
+#documentsTransition:after{width:min(54vw,360px);aspect-ratio:1;border:1px solid rgba(239,232,221,.08);animation:docTransitionHalo 5s 1s ease-in-out infinite reverse}
+#documentsTransition .scene{position:relative;z-index:1;width:min(88vw,520px);display:flex;flex-direction:column;align-items:center;text-align:center}
+#documentsTransition .orbit{position:relative;width:76px;height:76px;margin-bottom:34px;border:1px solid rgba(118,171,174,.38);border-radius:50%;display:grid;place-items:center;animation:docTransitionRise 1.15s cubic-bezier(.2,.8,.2,1) both}
+#documentsTransition .orbit:before{content:"";width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#e4f1ed 0%,#76ABAE 30%,rgba(118,171,174,.12) 72%);box-shadow:0 0 28px rgba(118,171,174,.5),0 0 70px rgba(118,171,174,.2);animation:docTransitionPulse 2.8s ease-in-out infinite}
+#documentsTransition .orbit:after{content:"";position:absolute;inset:-8px;border:1px solid transparent;border-top-color:rgba(239,232,221,.68);border-right-color:rgba(118,171,174,.38);border-radius:50%;transform:rotate(-32deg);animation:docTransitionRotate 5.5s linear infinite}
+#documentsTransition .kicker{font-size:9px;font-weight:700;letter-spacing:.34em;text-transform:uppercase;color:#91bfc0;opacity:0;animation:docTransitionText .8s .28s ease forwards}
+#documentsTransition .heading{margin:17px 0 0;font-size:clamp(23px,5.4vw,34px);line-height:1.25;font-weight:500;letter-spacing:-.045em;color:#f1eee8;opacity:0;transform:translateY(13px);animation:docTransitionText .95s .42s cubic-bezier(.2,.8,.2,1) forwards}
+#documentsTransition .rule{position:relative;width:124px;height:1px;margin-top:27px;overflow:hidden;background:rgba(239,232,221,.12)}
+#documentsTransition .rule:after{content:"";position:absolute;inset:0 auto 0 0;width:42%;background:linear-gradient(90deg,transparent,#9ac8c5,transparent);animation:docTransitionSweep 1.8s .45s ease-in-out infinite}
+#documentsTransition .caption{margin-top:16px;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(239,232,221,.43);opacity:0;animation:docTransitionText .8s .72s ease forwards}
+@keyframes docTransitionText{to{opacity:1;transform:translateY(0)}}
+@keyframes docTransitionRise{from{opacity:0;transform:translateY(18px) scale(.88)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes docTransitionPulse{0%,100%{transform:scale(.9);filter:brightness(.9)}50%{transform:scale(1.08);filter:brightness(1.2)}}
+@keyframes docTransitionRotate{to{transform:rotate(328deg)}}
+@keyframes docTransitionHalo{0%,100%{opacity:.42;scale:.96}50%{opacity:1;scale:1.04}}
+@keyframes docTransitionSweep{0%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
+@media(prefers-reduced-motion:reduce){#documentsTransition,#documentsTransition:before,#documentsTransition:after,#documentsTransition *{transition:none!important;animation:none!important}#documentsTransition .kicker,#documentsTransition .heading,#documentsTransition .caption{opacity:1;transform:none}}
+</style>
 </head>
-<body data-theme="dark" class="min-h-screen">
+<body data-theme="dark" class="min-h-screen"><div id="documentsTransition" aria-hidden="true"><div class="scene"><div class="orbit"></div><div class="kicker">PERSONAL DOCUMENTS</div><div class="heading">Your documents,<br>securely in one place.</div><div class="rule"></div><div class="caption">Your personal space</div></div></div>
   <div class="max-w-7xl mx-auto min-h-screen px-4 sm:px-8 lg:px-12 py-5 sm:py-10 flex flex-col">
     <header class="flex items-center justify-end gap-3 mb-5 sm:mb-10">
       <button id="portalSignOut" hidden class="theme-switch rounded-full px-4 py-2.5 text-sm font-bold">Keluar</button>
@@ -135,7 +158,7 @@
   }
   function normalizeUrl(value){let raw=value.trim();if(!raw)return'';if(!/^https?:\/\//i.test(raw))raw='https://'+raw;try{const u=new URL(raw);return['http:','https:'].includes(u.protocol)?u.href:'';}catch{return'';}}
   function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-  document.querySelectorAll('[data-module]').forEach(card=>card.addEventListener('click',()=>{const key=card.dataset.module;if(key==='finance'){window.location.href='/fin/';return;}if(key==='documents'){window.location.href='/doc/';return;}if(key==='treasury'){window.location.href='https://ramaspace.my.id/treasury';return;}showModule(key)}));
+  document.querySelectorAll('[data-module]').forEach(card=>card.addEventListener('click',()=>{const key=card.dataset.module;if(key==='finance'){window.location.href='/fin/';return;}if(key==='documents'){const splash=document.getElementById('documentsTransition');if(!splash){window.location.href='/doc/';return;}splash.classList.add('is-active');splash.setAttribute('aria-hidden','false');const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;window.setTimeout(()=>{window.location.href='/doc/';},reduced?300:2200);return;}if(key==='treasury'){window.location.href='https://ramaspace.my.id/treasury';return;}showModule(key)}));
   updateDateGreeting();setInterval(updateDateGreeting,60000);lucide.createIcons();
 })();
 </script>

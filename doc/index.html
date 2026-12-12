@@ -152,8 +152,17 @@ body.card-wallet-modal-open{overflow:hidden}
     <div class="actions"><button class="primary" id="connectGoogle" type="button">Hubungkan Google Drive</button><button class="secondary hidden" id="disconnectGoogle" type="button">Putuskan koneksi</button></div>
     <p id="googleMessage" class="message" role="status"></p>
   </div>
-  <div class="card" style="margin-bottom:14px">
-    <div class="eyebrow">ADD NEW DOCUMENT</div><h2 style="margin-top:6px">Tambahkan dokumen</h2>
+  <button class="wallet-launcher" id="openAddDocumentModal" type="button">
+    <span class="wallet-launcher-icon" aria-hidden="true">＋</span>
+    <span class="wallet-launcher-copy"><strong>Tambahkan dokumen</strong><small>Enkripsi dan simpan dokumen pribadi dengan aman</small></span>
+    <span class="wallet-launcher-arrow" aria-hidden="true">↗</span>
+  </button>
+  <div class="wallet-modal" id="addDocumentModal" hidden>
+    <div class="wallet-modal-backdrop" data-close-add-document></div>
+    <div class="wallet-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="addDocumentModalTitle" tabindex="-1">
+      <div class="wallet-modal-header"><div><div class="eyebrow">ADD NEW DOCUMENT</div><h2 id="addDocumentModalTitle">Tambahkan dokumen</h2></div><button type="button" class="secondary wallet-modal-close" id="closeAddDocumentModal" aria-label="Tutup formulir">✕</button></div>
+        <div class="card" style="margin-bottom:0">
+
     <p>File dan seluruh detailnya dienkripsi di perangkat sebelum dikirim. Batas ukuran file 10 MB.</p>
     <div class="form-grid">
       <div class="field"><label for="documentFile">File dokumen</label><input id="documentFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></div>
@@ -166,6 +175,9 @@ body.card-wallet-modal-open{overflow:hidden}
     </div>
     <div class="actions"><button class="primary" id="addDocument" type="button">Enkripsi & Simpan</button></div>
     <p id="uploadMessage" class="message" role="status"></p>
+  </div>
+
+    </div>
   </div>
   <div class="card">
     <div class="status-row"><div><h2>Arsip dokumen</h2><p>Metadata akan didekripsi hanya di perangkat setelah vault dibuka.</p></div><button class="secondary" id="refreshDocuments">↻ Segarkan</button></div>
@@ -465,7 +477,7 @@ async function saveDocument(){
   }catch(e){message('uploadMessage',e.message||'Dokumen gagal disimpan.')}
   finally{setBusy(btn,false)}
 }
-function lockNow(){closeCardWalletModal();vaultKey=null;unlocked=false;cardPinKey=null;expireCardAccess();['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
+function lockNow(){closeAddDocumentModal();closeCardWalletModal();vaultKey=null;unlocked=false;cardPinKey=null;expireCardAccess();['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
 $('themeToggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;localStorage.setItem('ramaspace-doc-theme',next)});
 document.documentElement.dataset.theme=localStorage.getItem('ramaspace-doc-theme')||'dark';
 $('beginSetup').addEventListener('click',()=>{try{const creds=validateSetup();const recoveryKey=base32(randomBytes(24));setupDraft={...creds,recoveryKey};$('recoveryKeyDisplay').textContent=recoveryKey;$('recoveryConfirm').value='';message('setupMessage','');show('recoveryCard')}catch(e){message('setupMessage',e.message)}});
@@ -489,7 +501,14 @@ function showCardWalletModal(){if(!unlocked){message('cardMessage','Buka Documen
 $('openCardWalletModal').addEventListener('click',showCardWalletModal);
 $('closeCardWalletModal').addEventListener('click',closeCardWalletModal);
 document.querySelectorAll('[data-close-card-wallet]').forEach(el=>el.addEventListener('click',closeCardWalletModal));
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('cardWalletModal').hidden)closeCardWalletModal()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!$('addDocumentModal').hidden)closeAddDocumentModal();else if(!$('cardWalletModal').hidden)closeCardWalletModal()}});
+
+function closeAddDocumentModal(){const modal=$('addDocumentModal');if(!modal||modal.hidden)return;modal.hidden=true;document.body.classList.remove('card-wallet-modal-open');$('openAddDocumentModal').focus()}
+function showAddDocumentModal(){if(!unlocked){message('uploadMessage','Buka Documents Vault terlebih dahulu.');return}const modal=$('addDocumentModal');modal.hidden=false;document.body.classList.add('card-wallet-modal-open');$('closeAddDocumentModal').focus()}
+$('openAddDocumentModal').addEventListener('click',showAddDocumentModal);
+$('closeAddDocumentModal').addEventListener('click',closeAddDocumentModal);
+document.querySelectorAll('[data-close-add-document]').forEach(el=>el.addEventListener('click',closeAddDocumentModal));
+
 
 $('openCardWallet').addEventListener('click',()=>openCardWallet().catch(e=>message('cardMessage',e.message||'Tidak dapat membuka kartu.')));
 $('lockVault').addEventListener('click',lockNow);

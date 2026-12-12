@@ -429,7 +429,8 @@ async function renderDecryptedCards(selectedId){
       const photos=document.createElement('div');
       for(const [label,src] of [['Depan',data.photoFront],['Belakang',data.photoBack]])if(src){const wrap=document.createElement('div');const cap=document.createElement('p');cap.textContent='Foto '+label;const img=document.createElement('img');img.src=src;img.alt='Foto kartu '+label;wrap.append(cap,img);photos.appendChild(wrap)}
       card.appendChild(photos);
-      const edit=document.createElement('button');edit.type='button';edit.className='primary';edit.textContent='Edit detail kartu';edit.style.marginTop='10px';edit.style.marginRight='8px';edit.addEventListener('click',()=>beginCardEdit(row.id).catch(e=>message('cardMessage',e.message||'Tidak dapat memulai edit kartu.')));card.appendChild(edit);\n      const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Hapus kartu';del.style.marginTop='10px';del.addEventListener('click',async()=>{if(Date.now()>cardAccessUntil)return expireCardAccess();if(!confirm('Hapus kartu ini secara permanen?'))return;const {error}=await supabase.from('documents_cards').delete().eq('id',row.id).eq('user_id',user.id);if(error){message('cardMessage','Gagal menghapus kartu: '+error.message);return}await loadCards();expireCardAccess()});card.appendChild(del);
+      const edit=document.createElement('button');edit.type='button';edit.className='primary';edit.textContent='Edit detail kartu';edit.style.marginTop='10px';edit.style.marginRight='8px';edit.addEventListener('click',()=>beginCardEdit(row.id).catch(e=>message('cardMessage',e.message||'Tidak dapat memulai edit kartu.')));card.appendChild(edit);
+      const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Hapus kartu';del.style.marginTop='10px';del.addEventListener('click',async()=>{if(Date.now()>cardAccessUntil)return expireCardAccess();if(!confirm('Hapus kartu ini secara permanen?'))return;const {error}=await supabase.from('documents_cards').delete().eq('id',row.id).eq('user_id',user.id);if(error){message('cardMessage','Gagal menghapus kartu: '+error.message);return}await loadCards();expireCardAccess()});card.appendChild(del);
       root.appendChild(card);
     }catch{const err=document.createElement('p');err.textContent='Satu kartu tidak dapat didekripsi.';root.appendChild(err)}
   }
@@ -605,7 +606,8 @@ document.querySelectorAll('.card-type-option').forEach(option=>option.addEventLi
 document.addEventListener('click',event=>{if(!$('cardTypePicker').contains(event.target))closeCardTypeMenu()});
 $('cardTypeTrigger').addEventListener('keydown',event=>{if(event.key==='Escape')closeCardTypeMenu()});
 updateCardFields();
-$('saveCard').addEventListener('click',saveCard);\n$('cancelCardEdit').addEventListener('click',()=>{resetCardEditor();message('cardMessage','Edit kartu dibatalkan.',true)});
+$('saveCard').addEventListener('click',saveCard);
+$('cancelCardEdit').addEventListener('click',()=>{resetCardEditor();message('cardMessage','Edit kartu dibatalkan.',true)});
 
 function closeCardWalletModal(){const modal=$('cardWalletModal');if(!modal||modal.hidden)return;modal.hidden=true;document.body.classList.remove('card-wallet-modal-open');$('openCardWalletModal').focus()}
 function showCardWalletModal(){if(!unlocked){message('cardMessage','Buka Documents Vault terlebih dahulu.');return}const modal=$('cardWalletModal');modal.hidden=false;document.body.classList.add('card-wallet-modal-open');$('closeCardWalletModal').focus()}

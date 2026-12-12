@@ -144,6 +144,30 @@ td.amount{font-size:11px}
   th,td{padding:7px 6px}
 }
 
+
+/* Slightly smaller values and controls across the Finance UI */
+input,select,textarea{
+  font-size:15px!important;
+  line-height:1.35;
+  padding:9px 12px!important;
+  min-height:42px!important;
+}
+input::placeholder,textarea::placeholder{font-size:14px}
+label{font-size:11px!important}
+button{font-size:12px!important;padding:9px 13px!important}
+.metric{font-size:clamp(19px,2vw,25px)}
+.summary-card .metric{font-size:clamp(17px,1.65vw,22px)}
+table{font-size:10.5px}
+th,td{padding:8px 7px}
+@media(max-width:780px){
+  input,select,textarea{font-size:14px!important;min-height:40px!important;padding:8px 11px!important}
+  input::placeholder,textarea::placeholder{font-size:13px}
+  .metric{font-size:20px}
+  .summary-card .metric{font-size:17px}
+  button{padding:8px 12px!important}
+  th,td{padding:7px 6px}
+}
+
 </style>
 </head>
 <body><main class="wrap">

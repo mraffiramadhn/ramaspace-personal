@@ -322,8 +322,10 @@ $('saveRecoveryReplacement').addEventListener('click',async()=>{
     recoveryRotationDraft=null;
     $('rotatePassword').value='';$('rotatePin').value='';$('replacementRecoveryConfirm').value='';
     $('replacementRecoveryDisplay').textContent=newKey;
-    $('rotateRecoveryConfirmPanel').classList.add('hidden');
-    message('rotateRecoveryMessage','Recovery Key baru berhasil disimpan. Salin dan simpan sekarang; setelah panel ditutup key tidak dapat ditampilkan lagi.',true);
+    $('replacementRecoveryConfirm').parentElement.classList.add('hidden');
+    $('saveRecoveryReplacement').disabled=true;
+    $('cancelRecoveryReplacement').classList.add('hidden');
+    message('rotateRecoveryMessage','Recovery Key baru berhasil disimpan. Salin dan simpan sekarang. Jangan tutup atau kunci vault sebelum key tersimpan aman.',true);
   }catch(e){message('rotateRecoveryMessage',e.message||'Recovery Key baru gagal disimpan.')}
   finally{setBusy(btn,false)}
 });

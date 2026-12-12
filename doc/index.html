@@ -288,7 +288,7 @@ $('generateRecoveryReplacement').addEventListener('click',async()=>{
     if(!unlocked||!vaultKey||!vaultRecord)throw Error('Vault harus dalam keadaan terbuka.');
     const password=$('rotatePassword').value,pin=$('rotatePin').value;
     if(password.length<12)throw Error('Masukkan password Documents saat ini.');
-    if(!/^\\d{6}$/.test(pin))throw Error('PIN harus tepat 6 digit.');
+    if(!/^\d{6}$/.test(pin))throw Error('PIN harus tepat 6 digit.');
     const passwordWrappingKey=await deriveAesKey(password,unb64(vaultRecord.kdf_salt),vaultRecord.kdf_iterations);
     raw=await unwrapRaw(vaultRecord.wrapped_data_key,vaultRecord.wrapped_data_key_iv,passwordWrappingKey);
     const expected=await pinVerifier(raw,pin,unb64(vaultRecord.pin_salt));

@@ -1,0 +1,21 @@
+{
+  "id": "/fin/",
+  "name": "Finance — RamaSpace",
+  "short_name": "Finance",
+  "description": "Dashboard finansial pribadi RamaSpace.",
+  "lang": "id",
+  "start_url": "/fin/",
+  "scope": "/fin/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#303841",
+  "theme_color": "#303841",
+  "icons": [
+    {
+      "src": "../favicon-fin.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

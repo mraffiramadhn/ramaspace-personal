@@ -119,6 +119,21 @@ footer{padding-top:28px;text-align:center;font-size:10px;opacity:.55}
     <div class="actions"><button class="primary" id="connectGoogle" type="button">Hubungkan Google Drive</button><button class="secondary hidden" id="disconnectGoogle" type="button">Putuskan koneksi</button></div>
     <p id="googleMessage" class="message" role="status"></p>
   </div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="eyebrow">ADD NEW DOCUMENT</div><h2 style="margin-top:6px">Tambahkan dokumen</h2>
+    <p>File dan seluruh detailnya dienkripsi di perangkat sebelum dikirim. Batas ukuran file 10 MB.</p>
+    <div class="form-grid">
+      <div class="field"><label for="documentFile">File dokumen</label><input id="documentFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></div>
+      <div class="field"><label for="documentTitle">Nama dokumen</label><input id="documentTitle" type="text" maxlength="120" placeholder="Contoh: Kartu Keluarga"></div>
+      <div class="field"><label for="documentCategory">Kategori</label><input id="documentCategory" type="text" maxlength="60" placeholder="Identitas, pendidikan, sertifikat…"></div>
+      <div class="field"><label for="documentNumber">Nomor dokumen</label><input id="documentNumber" type="text" maxlength="100" placeholder="Opsional"></div>
+      <div class="field"><label for="documentIssueDate">Tanggal diterbitkan</label><input id="documentIssueDate" type="date"></div>
+      <div class="field"><label for="documentExpiryDate">Tanggal kedaluwarsa</label><input id="documentExpiryDate" type="date"></div>
+      <div class="field full"><label for="documentNotes">Catatan</label><input id="documentNotes" type="text" maxlength="500" placeholder="Opsional"></div>
+    </div>
+    <div class="actions"><button class="primary" id="addDocument" type="button">Enkripsi & Simpan</button></div>
+    <p id="uploadMessage" class="message" role="status"></p>
+  </div>
   <div class="card">
     <div class="status-row"><div><h2>Arsip dokumen</h2><p>Metadata akan didekripsi hanya di perangkat setelah vault dibuka.</p></div><button class="secondary" id="refreshDocuments">↻ Segarkan</button></div>
     <div id="documentsList" class="empty">Belum ada dokumen. Koneksi Google Drive diperlukan sebelum file dapat ditambahkan.</div>
@@ -157,8 +172,88 @@ async function loadVault(){const {data,error}=await supabase.from('documents_vau
 function validateSetup(){const p=$('setupPassword').value,p2=$('setupPassword2').value,pin=$('setupPin').value,pin2=$('setupPin2').value;if(p.length<12)throw Error('Password harus memiliki minimal 12 karakter.');if(p!==p2)throw Error('Konfirmasi password belum cocok.');if(!/^\d{6}$/.test(pin))throw Error('PIN harus tepat 6 digit.');if(pin!==pin2)throw Error('Konfirmasi PIN belum cocok.');return{password:p,pin}}
 async function makeWrappedRecord(raw,password,pin,recoveryKey){const salt=randomBytes(16),recoverySalt=randomBytes(16),pinSalt=randomBytes(16);const passwordKey=await deriveAesKey(password,salt);const recoveryWrappingKey=await deriveAesKey(normalizeRecovery(recoveryKey),recoverySalt);const wrapped=await wrapRaw(raw,passwordKey);const recoveryWrapped=await wrapRaw(raw,recoveryWrappingKey);return{kdf_salt:b64(salt),kdf_iterations:ITERATIONS,wrapped_data_key:wrapped.cipher,wrapped_data_key_iv:wrapped.iv,recovery_salt:b64(recoverySalt),recovery_wrapped_data_key:recoveryWrapped.cipher,recovery_wrapped_data_key_iv:recoveryWrapped.iv,pin_salt:b64(pinSalt),pin_verifier:await pinVerifier(raw,pin,pinSalt),recovery_confirmed_at:new Date().toISOString(),updated_at:new Date().toISOString()}}
 async function unlockWithPassword(password,pin){if(!vaultRecord)throw Error('Konfigurasi vault tidak ditemukan.');if(!/^\d{6}$/.test(pin))throw Error('Masukkan PIN 6 digit.');const wrappingKey=await deriveAesKey(password,unb64(vaultRecord.kdf_salt),vaultRecord.kdf_iterations);const raw=await unwrapRaw(vaultRecord.wrapped_data_key,vaultRecord.wrapped_data_key_iv,wrappingKey);const expected=await pinVerifier(raw,pin,unb64(vaultRecord.pin_salt));if(!equalText(expected,vaultRecord.pin_verifier)){raw.fill(0);throw Error('Password atau PIN Documents tidak cocok.')}vaultKey=await importVaultKey(raw);raw.fill(0);unlocked=true;try{await loadDocuments();show('vaultCard');await loadGoogleStatus()}catch(error){vaultKey=null;unlocked=false;throw error}}
-async function loadDocuments(){const {data,error}=await supabase.from('documents_items').select('id,drive_file_id,encrypted_metadata,encrypted_metadata_iv,created_at').eq('user_id',user.id).order('created_at',{ascending:false});if(error)throw error;const rows=[];for(const item of (data||[])){try{const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(item.encrypted_metadata_iv)},vaultKey,unb64(item.encrypted_metadata));rows.push({id:item.id,meta:JSON.parse(decoder.decode(plain)),created_at:item.created_at})}catch{rows.push({id:item.id,meta:{title:'Dokumen tidak dapat dibaca'},created_at:item.created_at})}}$('documentCount').textContent=String(rows.length);const root=$('documentsList');if(!rows.length){root.className='empty';root.textContent='Belum ada dokumen. Koneksi Google Drive diperlukan sebelum file dapat ditambahkan.';return}root.className='table-wrap';const table=document.createElement('table');table.innerHTML='<thead><tr><th>Nama dokumen</th><th>Kategori</th><th>Tanggal dibuat</th></tr></thead>';const tbody=document.createElement('tbody');for(const row of rows){const tr=document.createElement('tr');for(const value of [row.meta.title||'Tanpa nama',row.meta.category||'—',new Date(row.created_at).toLocaleDateString('id-ID')]){const td=document.createElement('td');td.textContent=value;tr.appendChild(td)}tbody.appendChild(tr)}table.appendChild(tbody);root.replaceChildren(table)}
-function lockNow(){vaultKey=null;unlocked=false;['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
+async function loadDocuments(){
+  const {data,error}=await supabase.from('documents_items').select('id,encrypted_metadata,encrypted_metadata_iv,created_at').eq('user_id',user.id).order('created_at',{ascending:false});
+  if(error)throw error;
+  const rows=[];
+  for(const item of (data||[])){
+    try{
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(item.encrypted_metadata_iv)},vaultKey,unb64(item.encrypted_metadata));
+      rows.push({id:item.id,meta:JSON.parse(decoder.decode(plain)),created_at:item.created_at});
+    }catch{rows.push({id:item.id,meta:{title:'Dokumen tidak dapat dibaca',category:'—'},created_at:item.created_at})}
+  }
+  $('documentCount').textContent=String(rows.length);
+  const root=$('documentsList');
+  if(!rows.length){root.className='empty';root.textContent='Belum ada dokumen. Gunakan formulir di atas untuk menambahkan dokumen.';return}
+  root.className='table-wrap';
+  const table=document.createElement('table');
+  table.innerHTML='<thead><tr><th>Nama dokumen</th><th>Kategori</th><th>Tanggal ditambahkan</th><th>Aksi</th></tr></thead>';
+  const tbody=document.createElement('tbody');
+  for(const row of rows){
+    const tr=document.createElement('tr');
+    for(const value of [row.meta.title||'Tanpa nama',row.meta.category||'—',new Date(row.created_at).toLocaleDateString('id-ID')]){
+      const td=document.createElement('td');td.textContent=value;tr.appendChild(td);
+    }
+    const actionCell=document.createElement('td');
+    const download=document.createElement('button');download.className='secondary';download.type='button';download.textContent='Unduh';
+    download.addEventListener('click',()=>downloadDocument(row.id,row.meta));
+    const remove=document.createElement('button');remove.className='secondary';remove.type='button';remove.textContent='Hapus';remove.style.marginLeft='6px';
+    remove.addEventListener('click',()=>deleteDocument(row.id));
+    actionCell.append(download,remove);tr.appendChild(actionCell);tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);root.replaceChildren(table);
+}
+async function downloadDocument(itemId,meta){
+  try{
+    const data=await googleAction('download',{item_id:itemId});
+    const packed=unb64(data.encrypted_blob);
+    if(packed.length<29)throw Error('Data file tidak valid.');
+    const iv=packed.slice(0,12),cipher=packed.slice(12);
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},vaultKey,cipher);
+    const blob=new Blob([plain],{type:meta.mime_type||'application/octet-stream'});
+    const objectUrl=URL.createObjectURL(blob),anchor=document.createElement('a');
+    anchor.href=objectUrl;anchor.download=String(meta.original_name||meta.title||'dokumen').replace(/[\\/:*?"<>|]/g,'_');
+    document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);
+  }catch(e){alert('Dokumen gagal diunduh: '+(e.message||'Kesalahan tidak diketahui.'))}
+}
+async function deleteDocument(itemId){
+  if(!confirm('Hapus dokumen ini dari Google Drive dan daftar Documents?'))return;
+  try{await googleAction('delete',{item_id:itemId});await loadDocuments()}catch(e){alert('Dokumen gagal dihapus: '+(e.message||'Kesalahan tidak diketahui.'))}
+}
+async function saveDocument(){
+  const btn=$('addDocument');setBusy(btn,true,'Mengenkripsi…');
+  try{
+    if(!vaultKey||!unlocked)throw Error('Buka vault terlebih dahulu.');
+    const file=$('documentFile').files?.[0];
+    const title=$('documentTitle').value.trim(),category=$('documentCategory').value.trim();
+    if(!file)throw Error('Pilih file dokumen terlebih dahulu.');
+    if(file.size>10*1024*1024)throw Error('Ukuran file maksimal 10 MB.');
+    if(!title||!category)throw Error('Nama dokumen dan kategori wajib diisi.');
+    if(file.size===0)throw Error('File kosong tidak dapat disimpan.');
+    const fileIv=randomBytes(12);
+    const fileCipher=await crypto.subtle.encrypt({name:'AES-GCM',iv:fileIv},vaultKey,await file.arrayBuffer());
+    const packed=new Uint8Array(12+fileCipher.byteLength);packed.set(fileIv);packed.set(new Uint8Array(fileCipher),12);
+    const metadata={
+      title,category,document_number:$('documentNumber').value.trim(),
+      issue_date:$('documentIssueDate').value||null,
+      expiry_date:$('documentExpiryDate').value||null,
+      notes:$('documentNotes').value.trim(),
+      original_name:file.name,mime_type:file.type||'application/octet-stream',size:file.size
+    };
+    const metadataIv=randomBytes(12);
+    const metadataCipher=await crypto.subtle.encrypt({name:'AES-GCM',iv:metadataIv},vaultKey,encoder.encode(JSON.stringify(metadata)));
+    message('uploadMessage','File dienkripsi. Mengirim ciphertext ke Google Drive…',true);
+    await googleAction('upload',{
+      encrypted_blob:b64(packed),
+      encrypted_metadata:b64(new Uint8Array(metadataCipher)),
+      encrypted_metadata_iv:b64(metadataIv)
+    });
+    ['documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');
+    await loadDocuments();message('uploadMessage','Dokumen berhasil dienkripsi dan disimpan.',true);
+  }catch(e){message('uploadMessage',e.message||'Dokumen gagal disimpan.')}
+  finally{setBusy(btn,false)}
+}
+function lockNow(){vaultKey=null;unlocked=false;['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
 $('themeToggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;localStorage.setItem('ramaspace-doc-theme',next)});
 document.documentElement.dataset.theme=localStorage.getItem('ramaspace-doc-theme')||'dark';
 $('beginSetup').addEventListener('click',()=>{try{const creds=validateSetup();const recoveryKey=base32(randomBytes(24));setupDraft={...creds,recoveryKey};$('recoveryKeyDisplay').textContent=recoveryKey;$('recoveryConfirm').value='';message('setupMessage','');show('recoveryCard')}catch(e){message('setupMessage',e.message)}});
@@ -168,8 +263,9 @@ $('unlockVault').addEventListener('click',async()=>{const btn=$('unlockVault');s
 $('showRecover').addEventListener('click',()=>show('recoverCard'));
 $('cancelRecover').addEventListener('click',()=>{['recoverKey','newPassword','newPassword2','newPin','newPin2'].forEach(id=>$(id).value='');show('unlockCard')});
 $('recoverVault').addEventListener('click',async()=>{const btn=$('recoverVault');setBusy(btn,true);try{const recovery=normalizeRecovery($('recoverKey').value),p=$('newPassword').value,p2=$('newPassword2').value,pin=$('newPin').value,pin2=$('newPin2').value;if(!recovery)throw Error('Masukkan Recovery Key.');if(p.length<12)throw Error('Password baru minimal 12 karakter.');if(p!==p2)throw Error('Konfirmasi password baru belum cocok.');if(!/^\d{6}$/.test(pin)||pin!==pin2)throw Error('PIN baru harus terdiri dari 6 digit dan kedua isian harus cocok.');const recoveryWrappingKey=await deriveAesKey(recovery,unb64(vaultRecord.recovery_salt));const raw=await unwrapRaw(vaultRecord.recovery_wrapped_data_key,vaultRecord.recovery_wrapped_data_key_iv,recoveryWrappingKey);const replacement=await makeWrappedRecord(raw,p,pin,recovery);const {error}=await supabase.from('documents_vaults').update(replacement).eq('user_id',user.id);raw.fill(0);if(error)throw error;vaultRecord=await loadVault();$('recoverKey').value='';$('newPassword').value='';$('newPassword2').value='';$('newPin').value='';$('newPin2').value='';message('recoverMessage','Kredensial berhasil diperbarui. Silakan masuk dengan password dan PIN baru.',true);show('unlockCard')}catch(e){message('recoverMessage','Pemulihan gagal: '+(e.message||'Recovery Key atau data tidak valid.'))}finally{setBusy(btn,false)}});
+$('addDocument').addEventListener('click',saveDocument);
 $('lockVault').addEventListener('click',lockNow);
-async function googleAction(action){const {data,error}=await supabase.functions.invoke('documents-google-oauth',{body:{action}});if(error)throw error;if(data?.error)throw Error(data.error);return data}
+async function googleAction(action,extra={}){const {data,error}=await supabase.functions.invoke('documents-google-oauth',{body:{action,...extra}});if(error)throw error;if(data?.error)throw Error(data.error);return data}
 async function loadGoogleStatus(){try{const data=await googleAction('status');const connected=Boolean(data.connected),configured=Boolean(data.configured);$('googleStatus').innerHTML='<span class="dot" style="background:'+(connected?'var(--green)':'var(--orange)')+'"></span> '+(connected?'Terhubung ke Google Drive':configured?'Belum terhubung':'Menunggu konfigurasi OAuth');$('connectGoogle').classList.toggle('hidden',connected||!configured);$('disconnectGoogle').classList.toggle('hidden',!connected);if(connected){$('googleMessage').textContent='Koneksi aktif. File tetap harus dienkripsi di perangkat sebelum dikirim.';$('googleMessage').classList.add('ok')}else{$('googleMessage').textContent=configured?'Hubungkan akun Google untuk mengaktifkan penyimpanan.':'OAuth belum dikonfigurasi. Tambahkan kredensial Google dan kunci enkripsi di Supabase Edge Function Secrets.';$('googleMessage').classList.remove('ok')}}catch(e){$('googleStatus').textContent='Status koneksi belum tersedia';$('googleMessage').textContent=e.message||'Gagal memeriksa koneksi Google Drive.'}}
 $('connectGoogle').addEventListener('click',async()=>{const btn=$('connectGoogle');setBusy(btn,true,'Menghubungkan…');try{const data=await googleAction('start');if(!data.authorization_url)throw Error('URL otorisasi tidak diterima.');window.location.assign(data.authorization_url)}catch(e){message('googleMessage',e.message||'Gagal memulai koneksi Google.')}finally{setBusy(btn,false)}});
 $('disconnectGoogle').addEventListener('click',async()=>{if(!confirm('Putuskan koneksi Google Drive dari Documents?'))return;const btn=$('disconnectGoogle');setBusy(btn,true);try{await googleAction('disconnect');await loadGoogleStatus();message('googleMessage','Koneksi Google Drive telah diputus.',true)}catch(e){message('googleMessage',e.message||'Gagal memutuskan koneksi.')}finally{setBusy(btn,false)}});

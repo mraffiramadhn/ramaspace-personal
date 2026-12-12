@@ -81,6 +81,16 @@ body.card-wallet-modal-open{overflow:hidden}
 @media(max-width:600px){.wallet-modal{padding:8px}.wallet-modal-dialog{width:100%;max-height:94dvh;padding:15px;border-radius:20px}.wallet-launcher{min-height:74px;padding:13px!important}.wallet-modal-header{margin-bottom:14px}}
 @media(prefers-reduced-motion:reduce){.wallet-modal-dialog,.wallet-launcher{transition:none!important;animation:none!important}}
 
+
+.rs-card-pin-overlay[hidden]{display:none!important}.rs-card-pin-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 24%,#354b55 0%,#202e38 45%,#101820 100%);color:#f1eee8;font-family:inherit}
+.rs-card-pin-card{width:min(100%,390px);max-height:96dvh;overflow-y:auto;padding:clamp(23px,6vw,32px);border:1px solid rgba(118,171,174,.25);border-radius:30px;background:linear-gradient(155deg,rgba(34,49,59,.96),rgba(17,27,36,.97));box-shadow:0 28px 90px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.06);backdrop-filter:blur(18px);text-align:center}
+.rs-card-pin-mark{width:48px;height:48px;margin:0 auto 18px;border:1px solid rgba(118,171,174,.35);border-radius:16px;display:grid;place-items:center;color:#91bfc0;font-size:21px;font-weight:900;background:rgba(118,171,174,.09)}
+.rs-card-pin-kicker{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#91bfc0;font-weight:800}.rs-card-pin-card h2{font-size:24px;line-height:1.2;letter-spacing:-.045em;margin:9px 0 8px;font-weight:800;color:#f1eee8}.rs-card-pin-card p{font-size:12px;line-height:1.7;color:rgba(241,238,232,.68);margin:0 0 22px}
+.rs-card-pin-dots{display:flex;justify-content:center;gap:13px;margin:24px 0 25px}.rs-card-pin-dot{width:12px;height:12px;border:1.5px solid rgba(145,191,192,.62);border-radius:50%;background:transparent;transition:background .12s,border-color .12s,transform .12s}.rs-card-pin-dot.filled{background:#91bfc0;border-color:#91bfc0;transform:scale(1.08);box-shadow:0 0 12px rgba(145,191,192,.25)}
+.rs-card-pin-keypad{width:min(100%,276px);margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 17px}.rs-card-pin-key{width:100%;aspect-ratio:1.42;min-height:54px;margin:0;border:1px solid rgba(145,191,192,.14);border-radius:17px;background:rgba(255,255,255,.055);color:#f1eee8;font-family:inherit;font-size:23px;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s,transform .12s}.rs-card-pin-key:active{transform:scale(.94);background:rgba(118,171,174,.2);border-color:rgba(145,191,192,.55)}.rs-card-pin-key.muted{font-size:13px;color:#91bfc0;background:transparent;border-color:transparent}.rs-card-pin-key:disabled{opacity:.4;cursor:wait}
+.rs-card-pin-message{min-height:18px;margin-top:13px;font-size:11px;color:#f2b6a9}.rs-card-pin-cancel{width:100%;min-height:43px;margin-top:12px;border:1px solid rgba(145,191,192,.24);border-radius:13px;padding:10px 13px;background:rgba(255,255,255,.055);color:#f1eee8;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer}
+@media(max-height:700px){.rs-card-pin-overlay{padding:10px}.rs-card-pin-card{padding:17px 20px}.rs-card-pin-mark{width:38px;height:38px;margin-bottom:10px}.rs-card-pin-dots{margin:14px 0 16px}.rs-card-pin-keypad{gap:6px 14px}.rs-card-pin-key{min-height:43px}}
+@media(prefers-reduced-motion:no-preference){.rs-card-pin-card{animation:rsCardPinIn .35s cubic-bezier(.2,.8,.2,1) both}@keyframes rsCardPinIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}}
 </style>
 </head>
 <body>
@@ -177,6 +187,23 @@ body.card-wallet-modal-open{overflow:hidden}
     <p id="uploadMessage" class="message" role="status"></p>
   </div>
 
+    </div>
+  </div>
+  <div class="rs-card-pin-overlay" id="cardPinModal" hidden>
+    <div class="rs-card-pin-card" role="dialog" aria-modal="true" aria-labelledby="cardPinTitle">
+      <div class="rs-card-pin-mark" aria-hidden="true">R</div>
+      <div class="rs-card-pin-kicker">RamaSpace · Card Wallet</div>
+      <h2 id="cardPinTitle">Verifikasi keamanan</h2>
+      <p id="cardPinDescription">Masukkan PIN Documents untuk melihat data kartu.</p>
+      <div class="rs-card-pin-dots" id="cardPinDots" aria-label="PIN 6 digit"><span class="rs-card-pin-dot"></span><span class="rs-card-pin-dot"></span><span class="rs-card-pin-dot"></span><span class="rs-card-pin-dot"></span><span class="rs-card-pin-dot"></span><span class="rs-card-pin-dot"></span></div>
+      <div class="rs-card-pin-keypad" id="cardPinKeypad" aria-label="Keypad PIN">
+        <button class="rs-card-pin-key" type="button" data-card-pin-digit="1">1</button><button class="rs-card-pin-key" type="button" data-card-pin-digit="2">2</button><button class="rs-card-pin-key" type="button" data-card-pin-digit="3">3</button>
+        <button class="rs-card-pin-key" type="button" data-card-pin-digit="4">4</button><button class="rs-card-pin-key" type="button" data-card-pin-digit="5">5</button><button class="rs-card-pin-key" type="button" data-card-pin-digit="6">6</button>
+        <button class="rs-card-pin-key" type="button" data-card-pin-digit="7">7</button><button class="rs-card-pin-key" type="button" data-card-pin-digit="8">8</button><button class="rs-card-pin-key" type="button" data-card-pin-digit="9">9</button>
+        <button class="rs-card-pin-key muted" type="button" data-card-pin-action="clear">Hapus</button><button class="rs-card-pin-key" type="button" data-card-pin-digit="0">0</button><button class="rs-card-pin-key muted" type="button" data-card-pin-action="backspace" aria-label="Hapus satu angka">⌫</button>
+      </div>
+      <div class="rs-card-pin-message" id="cardPinMessage" role="status" aria-live="polite"></div>
+      <button class="rs-card-pin-cancel" id="cancelCardPin" type="button">Batal</button>
     </div>
   </div>
   <button class="wallet-launcher" id="openDocumentArchiveModal" type="button">
@@ -388,13 +415,44 @@ async function renderDecryptedCards(){
   }
   $('cardAccessStatus').textContent='Akses aktif';$('cardCountdown').textContent='15 detik';
 }
+let cardPinBuffer='',cardPinPending=null,cardPinBusy=false;
+function renderCardPinDots(){[...$('cardPinDots').children].forEach((dot,index)=>dot.classList.toggle('filled',index<cardPinBuffer.length))}
+function clearCardPinBuffer(){cardPinBuffer='';renderCardPinDots()}
+function closeCardPinEntry(){const modal=$('cardPinModal');if(modal)modal.hidden=true;clearCardPinBuffer();if(cardPinPending){const resolve=cardPinPending;cardPinPending=null;resolve(null)}}
+function requestCardPin(){
+  if(!unlocked||!cardPinKey)return Promise.reject(Error('Buka vault terlebih dahulu.'));
+  clearCardPinBuffer();cardPinBusy=false;$('cardPinTitle').textContent='Verifikasi keamanan';$('cardPinDescription').textContent='Masukkan PIN Documents untuk melihat data kartu.';$('cardPinMessage').textContent='';
+  $('cardPinKeypad').querySelectorAll('button').forEach(button=>button.disabled=false);
+  $('cardPinModal').hidden=false;
+  return new Promise(resolve=>{cardPinPending=resolve;$('cancelCardPin').focus()});
+}
+async function verifyCardPinEntry(pin){
+  if(cardPinBusy||!cardPinPending)return;
+  cardPinBusy=true;$('cardPinKeypad').querySelectorAll('button').forEach(button=>button.disabled=true);
+  try{
+    const candidate=await pinVerifierWithKey(cardPinKey,pin);
+    if(!equalText(candidate,vaultRecord.pin_verifier)){
+      clearCardPinBuffer();$('cardPinMessage').textContent='PIN tidak cocok. Silakan coba lagi.';
+      return;
+    }
+    const resolve=cardPinPending;cardPinPending=null;$('cardPinModal').hidden=true;clearCardPinBuffer();resolve(pin);
+  }catch(error){clearCardPinBuffer();$('cardPinMessage').textContent=error.message||'Verifikasi PIN gagal.'}
+  finally{cardPinBusy=false;$('cardPinKeypad').querySelectorAll('button').forEach(button=>button.disabled=false)}
+}
+$('cardPinKeypad').addEventListener('click',event=>{
+  const button=event.target.closest('button');if(!button||button.disabled||cardPinBusy)return;
+  if(button.dataset.cardPinDigit!==undefined){
+    if(cardPinBuffer.length>=6)return;
+    cardPinBuffer+=button.dataset.cardPinDigit;renderCardPinDots();
+    if(cardPinBuffer.length===6){const pin=cardPinBuffer;window.setTimeout(()=>verifyCardPinEntry(pin),100)}
+  }else if(button.dataset.cardPinAction==='backspace'){cardPinBuffer=cardPinBuffer.slice(0,-1);renderCardPinDots()}
+  else if(button.dataset.cardPinAction==='clear')clearCardPinBuffer();
+});
+$('cancelCardPin').addEventListener('click',closeCardPinEntry);
 async function openCardWallet(){
   if(!unlocked||!cardPinKey)throw Error('Buka vault terlebih dahulu.');
-  const pin=prompt('Masukkan PIN Documents untuk membuka Card Wallet selama 15 detik:');
+  const pin=await requestCardPin();
   if(pin===null)return;
-  if(!/^\d{6}$/.test(pin))throw Error('PIN harus tepat 6 digit.');
-  const candidate=await pinVerifierWithKey(cardPinKey,pin);
-  if(!equalText(candidate,vaultRecord.pin_verifier))throw Error('PIN tidak cocok.');
   if(cardAccessTimer)clearTimeout(cardAccessTimer);
   if(cardCountdownInterval)clearInterval(cardCountdownInterval);
   cardAccessUntil=Date.now()+15000;
@@ -488,7 +546,7 @@ async function saveDocument(){
   }catch(e){message('uploadMessage',e.message||'Dokumen gagal disimpan.')}
   finally{setBusy(btn,false)}
 }
-function lockNow(){closeAddDocumentModal();closeDocumentArchiveModal();closeCardWalletModal();vaultKey=null;unlocked=false;cardPinKey=null;expireCardAccess();['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
+function lockNow(){closeCardPinEntry();closeAddDocumentModal();closeDocumentArchiveModal();closeCardWalletModal();vaultKey=null;unlocked=false;cardPinKey=null;expireCardAccess();['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
 $('themeToggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;localStorage.setItem('ramaspace-doc-theme',next)});
 document.documentElement.dataset.theme=localStorage.getItem('ramaspace-doc-theme')||'dark';
 $('beginSetup').addEventListener('click',()=>{try{const creds=validateSetup();const recoveryKey=base32(randomBytes(24));setupDraft={...creds,recoveryKey};$('recoveryKeyDisplay').textContent=recoveryKey;$('recoveryConfirm').value='';message('setupMessage','');show('recoveryCard')}catch(e){message('setupMessage',e.message)}});
@@ -512,7 +570,7 @@ function showCardWalletModal(){if(!unlocked){message('cardMessage','Buka Documen
 $('openCardWalletModal').addEventListener('click',showCardWalletModal);
 $('closeCardWalletModal').addEventListener('click',closeCardWalletModal);
 document.querySelectorAll('[data-close-card-wallet]').forEach(el=>el.addEventListener('click',closeCardWalletModal));
-document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!$('addDocumentModal').hidden)closeAddDocumentModal();else if(!$('documentArchiveModal').hidden)closeDocumentArchiveModal();else if(!$('cardWalletModal').hidden)closeCardWalletModal()}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!$('cardPinModal').hidden)closeCardPinEntry();else if(!$('addDocumentModal').hidden)closeAddDocumentModal();else if(!$('documentArchiveModal').hidden)closeDocumentArchiveModal();else if(!$('cardWalletModal').hidden)closeCardWalletModal()}});
 
 function closeAddDocumentModal(){const modal=$('addDocumentModal');if(!modal||modal.hidden)return;modal.hidden=true;document.body.classList.remove('card-wallet-modal-open');$('openAddDocumentModal').focus()}
 function showAddDocumentModal(){if(!unlocked){message('uploadMessage','Buka Documents Vault terlebih dahulu.');return}const modal=$('addDocumentModal');modal.hidden=false;document.body.classList.add('card-wallet-modal-open');$('closeAddDocumentModal').focus()}

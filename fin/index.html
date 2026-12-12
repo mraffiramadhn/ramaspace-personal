@@ -207,7 +207,7 @@ th,td{padding:8px 7px}
 <button type="button" data-feature="transactions" aria-pressed="false"><strong>Transaksi</strong><span>Pemasukan dan pengeluaran</span></button>
 <button type="button" data-feature="settings" aria-pressed="false"><strong>Pengaturan & Backup</strong><span>Cadangan dan pengelolaan data</span></button>
 </nav>
-<section class="grid summary-grid feature-panel" data-feature-panel="summary" hidden aria-label="Ringkasan finansial">
+<section class="grid summary-grid" aria-label="Ringkasan saldo dan finansial">
 <div class="card summary-card"><div class="metric-label">Total Aset</div><div class="metric" id="totalAssets">Rp0</div><div class="metric-note">Nilai seluruh aset, tidak termasuk reimburse</div></div>
 <div class="card summary-card reimburse-summary"><div class="metric-label">Total Reimburse</div><div class="metric" id="totalReimburse">Rp0</div><div class="metric-note">Pengajuan yang masih menunggu pembayaran</div></div>
 <div class="card summary-card networth-summary"><div class="metric-label">Kekayaan Bersih</div><div class="metric" id="netWorth">Rp0</div><div class="metric-note">Aset dan piutang reimburse dikurangi kewajiban</div></div>
@@ -273,7 +273,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
  apply(saved==='light'?'light':'dark');
  toggle.addEventListener('click',()=>{const next=root.dataset.theme==='dark'?'light':'dark';apply(next);try{localStorage.setItem('ramaspace-theme',next)}catch(e){}});
 })();
-document.getElementById('featureNav').addEventListener('click',e=>{const button=e.target.closest('[data-feature]');if(!button)return;const selected=button.dataset.feature;document.querySelectorAll('[data-feature-panel]').forEach(panel=>{panel.hidden=panel.dataset.featurePanel!==selected});document.querySelectorAll('#featureNav [data-feature]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));});
+document.getElementById('featureNav').addEventListener('click',e=>{const button=e.target.closest('[data-feature]');if(!button)return;const selected=button.dataset.feature;document.querySelectorAll('[data-feature-panel]').forEach(panel=>{panel.hidden=selected==='summary'||panel.dataset.featurePanel!==selected});document.querySelectorAll('#featureNav [data-feature]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));});
 const KEY='rama-finance-dashboard-v1';
 const SUPABASE_URL='https://kqsbmiezntzcflxnozhk.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_osCbK-oQHAqQ_kFgncxXNw_ASOvPo6n';

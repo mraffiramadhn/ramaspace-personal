@@ -48,6 +48,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line)}th{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.65}
 footer{padding-top:28px;text-align:center;font-size:10px;opacity:.55}
 .card-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.card-field.hidden{display:none!important}.card-entry{border:1px solid var(--line);border-radius:16px;padding:15px;margin:10px 0;background:color-mix(in srgb,var(--panel) 92%,var(--bg))}.card-entry h3{margin:0 0 8px;font-size:15px}.card-entry p{margin:5px 0;font-size:11px;overflow-wrap:anywhere}.card-entry img{width:100%;max-width:240px;max-height:150px;object-fit:contain;border-radius:10px;background:#fff;margin:5px 8px 5px 0}.card-data-row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.card-data-row span{font-size:12px;overflow-wrap:anywhere}.card-timer{font-size:11px;font-weight:800;color:var(--red)}
+.card-directory-item{width:100%;display:flex;align-items:center;gap:13px;padding:15px;margin:10px 0;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--panel) 92%,var(--bg));color:var(--card-text);text-align:left;transition:border-color .18s,transform .18s,box-shadow .18s}.card-directory-item:hover{border-color:var(--cyan);transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.12)}.card-directory-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:color-mix(in srgb,var(--cyan) 18%,var(--panel));font-size:20px}.card-directory-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}.card-directory-copy strong{font-size:13px;font-weight:900;overflow-wrap:anywhere}.card-directory-copy small{font-size:10px;opacity:.68}.card-directory-arrow{font-size:19px;color:var(--cyan)}.card-detail-back{margin:0 0 10px}
 .card-type-picker{position:relative;z-index:5}.card-type-native{display:none!important}
 .card-type-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--card-text) 20%,transparent);border-radius:15px;background:linear-gradient(135deg,color-mix(in srgb,var(--panel) 90%,white 10%),var(--panel2));color:var(--card-text);text-align:left;box-shadow:0 5px 16px rgba(0,0,0,.07);transition:border-color .18s,box-shadow .18s,transform .18s}
 .card-type-trigger:hover,.card-type-picker.open .card-type-trigger{border-color:var(--cyan);box-shadow:0 0 0 3px color-mix(in srgb,var(--cyan) 16%,transparent),0 8px 22px rgba(0,0,0,.08)}
@@ -258,7 +259,7 @@ body.card-wallet-modal-open{overflow:hidden}
       <div class="field full"><label for="cardNotes">Catatan (opsional)</label><input id="cardNotes" maxlength="300"></div>
     </div>
     <p style="font-size:10px;opacity:.7">Foto akan dikompresi lalu dienkripsi sebelum disimpan. Hindari mengunggah foto yang memperlihatkan CVV/CVC.</p>
-    <div class="actions"><button class="primary" id="saveCard" type="button">Enkripsi & Simpan Kartu</button><button class="secondary" id="openCardWallet" type="button">Masukkan PIN · Buka 15 detik</button></div>
+    <div class="actions"><button class="primary" id="saveCard" type="button">Enkripsi & Simpan Kartu</button><button class="secondary" id="openCardWallet" type="button">↻ Perbarui daftar kartu</button></div>
     <p id="cardMessage" class="message" role="status"></p>
     <div class="status-row" style="margin-top:18px"><h3 style="margin:0">Kartu tersimpan</h3><span class="card-timer" id="cardCountdown"></span></div>
     <div id="cardsList" class="empty">Memuat kartu…</div>
@@ -347,23 +348,41 @@ async function loadCards(){
   const {data,error}=await supabase.from('documents_cards').select('id,card_type,encrypted_payload,encrypted_payload_iv,created_at').eq('user_id',user.id).order('created_at',{ascending:false});
   if(error)throw error;
   window.__rsCardRows=data||[];
-  $('cardsList').className=window.__rsCardRows.length?'':'empty';
-  $('cardsList').textContent=window.__rsCardRows.length?window.__rsCardRows.length+' kartu tersimpan. Masukkan PIN untuk melihat detail dan menyalin data.':'Belum ada kartu tersimpan.';
   $('cardAccessStatus').textContent='Terkunci';
+  await renderCardDirectory();
+}
+async function renderCardDirectory(){
+  const root=$('cardsList');root.className='';root.replaceChildren();
+  const rows=window.__rsCardRows||[];
+  if(!rows.length){root.className='empty';root.textContent='Belum ada kartu tersimpan.';return}
+  for(const row of rows){
+    try{
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(row.encrypted_payload_iv)},vaultKey,unb64(row.encrypted_payload));
+      const data=JSON.parse(decoder.decode(plain));
+      const item=document.createElement('button');item.type='button';item.className='card-directory-item';
+      const icon=document.createElement('span');icon.className='card-directory-icon';icon.textContent=row.card_type==='payment'?'▤':'▣';
+      const copy=document.createElement('span');copy.className='card-directory-copy';
+      const title=document.createElement('strong');title.textContent=data.title||'Kartu tanpa nama';
+      const subtitle=document.createElement('small');subtitle.textContent=row.card_type==='payment'?(data.issuer||'Kartu pembayaran'):'Kartu identitas';
+      const arrow=document.createElement('span');arrow.className='card-directory-arrow';arrow.textContent='›';
+      copy.append(title,subtitle);item.append(icon,copy,arrow);
+      item.addEventListener('click',()=>openCardDetails(row.id).catch(e=>message('cardMessage',e.message||'Tidak dapat membuka kartu.')));
+      root.appendChild(item);
+    }catch{const err=document.createElement('p');err.textContent='Informasi salah satu kartu tidak dapat dibaca.';root.appendChild(err)}
+  }
 }
 function clearCardAccess(){
   if(cardAccessTimer){clearTimeout(cardAccessTimer);cardAccessTimer=null}
   cardAccessUntil=0;cardPinKey=null;
   $('cardCountdown').textContent='';
   $('cardAccessStatus').textContent='Terkunci';
-  $('cardsList').className='empty';
-  $('cardsList').textContent=(window.__rsCardRows||[]).length?(window.__rsCardRows.length+' kartu tersimpan. Masukkan PIN untuk melihat detail dan menyalin data.'):'Belum ada kartu tersimpan.';
+  await renderCardDirectory();
 }
 function expireCardAccess(){
   if(cardAccessTimer){clearTimeout(cardAccessTimer);cardAccessTimer=null}
   if(cardCountdownInterval){clearInterval(cardCountdownInterval);cardCountdownInterval=null}
   cardAccessUntil=0;$('cardCountdown').textContent='';$('cardAccessStatus').textContent='Terkunci';
-  $('cardsList').className='empty';$('cardsList').textContent=(window.__rsCardRows||[]).length?(window.__rsCardRows.length+' kartu tersimpan. Sesi 15 detik berakhir.'):'Belum ada kartu tersimpan.';
+  renderCardDirectory();
 }
 async function scheduleClipboardClear(value){
   cardClipboardValue=value;
@@ -380,9 +399,10 @@ function cardFieldRow(label,value,copyable=true){
   if(copyable&&value){const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent='Salin';btn.addEventListener('click',()=>copyCardValue(value).catch(e=>message('cardMessage',e.message||'Gagal menyalin.')));row.appendChild(btn)}
   return row;
 }
-async function renderDecryptedCards(){
+async function renderDecryptedCards(selectedId){
   const root=$('cardsList');root.className='';root.replaceChildren();
-  const rows=window.__rsCardRows||[];
+  const rows=(window.__rsCardRows||[]).filter(row=>row.id===selectedId);
+  const back=document.createElement('button');back.type='button';back.className='secondary card-detail-back';back.textContent='← Kembali ke daftar kartu';back.addEventListener('click',expireCardAccess);root.appendChild(back);
   for(const row of rows){
     if(Date.now()>cardAccessUntil){expireCardAccess();return}
     try{
@@ -449,8 +469,9 @@ $('cardPinKeypad').addEventListener('click',event=>{
   else if(button.dataset.cardPinAction==='clear')clearCardPinBuffer();
 });
 $('cancelCardPin').addEventListener('click',closeCardPinEntry);
-async function openCardWallet(){
+async function openCardDetails(cardId){
   if(!unlocked||!cardPinKey)throw Error('Buka vault terlebih dahulu.');
+  const row=(window.__rsCardRows||[]).find(item=>item.id===cardId);if(!row)throw Error('Kartu tidak ditemukan.');
   const pin=await requestCardPin();
   if(pin===null)return;
   if(cardAccessTimer)clearTimeout(cardAccessTimer);
@@ -458,7 +479,7 @@ async function openCardWallet(){
   cardAccessUntil=Date.now()+15000;
   $('cardAccessStatus').textContent='Akses aktif';
   $('cardCountdown').textContent='15 detik';
-  await renderDecryptedCards();
+  await renderDecryptedCards(cardId);
   cardAccessTimer=setTimeout(expireCardAccess,15000);
   cardCountdownInterval=setInterval(()=>{const left=Math.max(0,Math.ceil((cardAccessUntil-Date.now())/1000));$('cardCountdown').textContent=left+' detik';if(!left)expireCardAccess()},250);
 }
@@ -585,7 +606,7 @@ $('closeDocumentArchiveModal').addEventListener('click',closeDocumentArchiveModa
 document.querySelectorAll('[data-close-document-archive]').forEach(el=>el.addEventListener('click',closeDocumentArchiveModal));
 
 
-$('openCardWallet').addEventListener('click',()=>openCardWallet().catch(e=>message('cardMessage',e.message||'Tidak dapat membuka kartu.')));
+$('openCardWallet').addEventListener('click',()=>loadCards().catch(e=>message('cardMessage',e.message||'Gagal memperbarui daftar kartu.')));
 $('lockVault').addEventListener('click',lockNow);
 async function googleAction(action,extra={}){const {data,error}=await supabase.functions.invoke('documents-google-oauth',{body:{action,...extra}});if(error)throw error;if(data?.error)throw Error(data.error);return data}
 async function loadGoogleStatus(){try{const data=await googleAction('status');const connected=Boolean(data.connected),configured=Boolean(data.configured);$('googleStatus').innerHTML='<span class="dot" style="background:'+(connected?'var(--green)':'var(--orange)')+'"></span> '+(connected?'Terhubung ke Google Drive':configured?'Belum terhubung':'Menunggu konfigurasi OAuth');$('connectGoogle').classList.toggle('hidden',connected||!configured);$('disconnectGoogle').classList.toggle('hidden',!connected);if(connected){$('googleMessage').textContent='Koneksi aktif. File tetap harus dienkripsi di perangkat sebelum dikirim.';$('googleMessage').classList.add('ok')}else{$('googleMessage').textContent=configured?'Hubungkan akun Google untuk mengaktifkan penyimpanan.':'OAuth belum dikonfigurasi. Tambahkan kredensial Google dan kunci enkripsi di Supabase Edge Function Secrets.';$('googleMessage').classList.remove('ok')}}catch(e){$('googleStatus').textContent='Status koneksi belum tersedia';$('googleMessage').textContent=e.message||'Gagal memeriksa koneksi Google Drive.'}}

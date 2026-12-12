@@ -74,7 +74,7 @@ export function initPersonalSecurity(supabase) {
         <button class="rs-key" type="button" data-digit="7">7</button><button class="rs-key" type="button" data-digit="8">8</button><button class="rs-key" type="button" data-digit="9">9</button>
         <button class="rs-key rs-key-muted" type="button" data-action="clear" aria-label="Hapus semua">Hapus</button><button class="rs-key" type="button" data-digit="0">0</button><button class="rs-key rs-key-muted" type="button" data-action="backspace" aria-label="Hapus satu angka">⌫</button>
       </div>
-      <div id="rsCaptchaWrap" hidden style="display:grid;justify-content:center;margin:12px 0">
+      <div id="rsCaptchaWrap" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483002;width:300px;min-height:0;display:grid;justify-content:center;pointer-events:auto">
         <div id="rsCaptcha"></div>
       </div>
       <div class="rs-actions">
@@ -106,7 +106,7 @@ export function initPersonalSecurity(supabase) {
     const keypad = $("rsKeypad"), dots = [...$("rsPinDots").children];
     let pinEnabled = false, locked = false, busy = false, lastTouch = 0;
     let pinBuffer = "", setupStage = "create", firstPin = "";
-    let captchaToken = "", captchaWidgetId = null, captchaLoading = null;
+    let captchaToken = "", captchaWidgetId = null, captchaLoading = null, captchaPending = null;
 
     async function ensureTurnstile() {
       if (window.turnstile) return window.turnstile;
@@ -127,25 +127,64 @@ export function initPersonalSecurity(supabase) {
       return captchaLoading;
     }
     async function preparePasskeyCaptcha() {
-      $("rsCaptchaWrap").hidden = false;
+      const turnstile = await ensureTurnstile();
       if (!captchaWidgetId) {
-        const turnstile = await ensureTurnstile();
         captchaWidgetId = turnstile.render($("rsCaptcha"), {
           sitekey: "0x4AAAAAAGi07q70VpvkcDTf",
           theme: "auto",
-          size: "normal",
-          callback: token => { captchaToken = token; message("Verifikasi berhasil. Silakan pilih Passkey.", true); },
-          "expired-callback": () => { captchaToken = ""; message("Verifikasi kedaluwarsa. Silakan ulangi."); },
-          "error-callback": () => { captchaToken = ""; message("Verifikasi CAPTCHA gagal. Coba muat ulang."); }
+          appearance: "interaction-only",
+          execution: "execute",
+          callback: token => {
+            captchaToken = token;
+            if (captchaPending) {
+              const pending = captchaPending;
+              captchaPending = null;
+              pending.resolve(token);
+            }
+          },
+          "expired-callback": () => {
+            captchaToken = "";
+            if (captchaPending) {
+              const pending = captchaPending;
+              captchaPending = null;
+              pending.reject(new Error("Verifikasi keamanan kedaluwarsa. Coba lagi."));
+            }
+          },
+          "error-callback": () => {
+            captchaToken = "";
+            if (captchaPending) {
+              const pending = captchaPending;
+              captchaPending = null;
+              pending.reject(new Error("Verifikasi keamanan gagal dimuat. Coba lagi."));
+            }
+          }
         });
       }
-      if (!captchaToken) {
-        message("Selesaikan verifikasi CAPTCHA terlebih dahulu, lalu tekan Gunakan Passkey.");
-        return null;
+      if (captchaToken) {
+        const token = captchaToken;
+        captchaToken = "";
+        try { turnstile.reset(captchaWidgetId); } catch {}
+        return token;
       }
-      const token = captchaToken;
+      const token = await new Promise((resolve, reject) => {
+        const timeout = window.setTimeout(() => {
+          captchaPending = null;
+          reject(new Error("Verifikasi keamanan terlalu lama. Silakan coba lagi."));
+        }, 30000);
+        captchaPending = {
+          resolve: value => { window.clearTimeout(timeout); resolve(value); },
+          reject: error => { window.clearTimeout(timeout); reject(error); }
+        };
+        try {
+          turnstile.execute(captchaWidgetId);
+        } catch (error) {
+          window.clearTimeout(timeout);
+          captchaPending = null;
+          reject(error);
+        }
+      });
       captchaToken = "";
-      try { window.turnstile.reset(captchaWidgetId); } catch {}
+      try { turnstile.reset(captchaWidgetId); } catch {}
       return token;
     }
 

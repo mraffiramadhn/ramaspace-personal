@@ -235,7 +235,7 @@ async function uploadEncryptedDocument(userId: string, payload: any, admin: any)
 }
 async function downloadEncryptedDocument(userId: string, itemId: string, admin: any) {
   if (typeof itemId !== "string" || itemId.length > 80) throw new Error("ID dokumen tidak valid.");
-  const { admin, accessToken } = await driveContext(userId);
+  const { accessToken } = await driveContext(userId, admin);
   const { data: item, error } = await admin.from("documents_items")
     .select("drive_file_id").eq("id", itemId).eq("user_id", userId).maybeSingle();
   if (error) throw error;
@@ -253,7 +253,7 @@ async function downloadEncryptedDocument(userId: string, itemId: string, admin: 
 }
 async function deleteEncryptedDocument(userId: string, itemId: string, admin: any) {
   if (typeof itemId !== "string" || itemId.length > 80) throw new Error("ID dokumen tidak valid.");
-  const { admin, accessToken } = await driveContext(userId);
+  const { accessToken } = await driveContext(userId, admin);
   const { data: item, error } = await admin.from("documents_items")
     .select("drive_file_id").eq("id", itemId).eq("user_id", userId).maybeSingle();
   if (error) throw error;
@@ -339,7 +339,7 @@ Deno.serve(withSupabase({ auth: ["user", "none"] }, async (req: Request, ctx: an
     if (action === "disconnect") {
       const { data, error } = await admin.from("documents_google_tokens")
         .select("encrypted_refresh_token,refresh_token_iv")
-        .eq("user_id", user.id).maybeSingle();
+        .eq("user_id", userId).maybeSingle();
       if (error) throw error;
       if (data) {
         try {
@@ -353,7 +353,7 @@ Deno.serve(withSupabase({ auth: ["user", "none"] }, async (req: Request, ctx: an
           console.warn("Google token revocation was not confirmed; local token will still be deleted.");
         }
       }
-      const { error: deleteError } = await admin.from("documents_google_tokens").delete().eq("user_id", user.id);
+      const { error: deleteError } = await admin.from("documents_google_tokens").delete().eq("user_id", userId);
       if (deleteError) throw deleteError;
       return json({ disconnected: true });
     }

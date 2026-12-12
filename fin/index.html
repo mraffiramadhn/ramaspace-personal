@@ -496,13 +496,14 @@ function localTodayISO(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTim
 function assetLockInfo(asset){
  if(!asset?.locked)return {locked:false,label:''};
  const maturity=String(asset.maturity||'').slice(0,10),today=localTodayISO();
+ if(maturity&&maturity<=today&&['Deposito','Investasi'].includes(asset.type)&&!asset.maturityDestinationId)return {locked:true,label:'Jatuh tempo — atur pocket pencairan'};
  if(maturity&&maturity<=today)return {locked:false,label:''};
  return {locked:true,label:maturity?'Terkunci sampai '+maturity:'Terkunci tanpa tanggal jatuh tempo'};
 }
 function assertAssetUnlocked(asset,action){
  const status=assetLockInfo(asset);
  if(!status.locked)return true;
- alert('Tidak dapat '+action+'. '+asset.name+' masih terkunci'+(asset.maturity?' sampai '+asset.maturity:' dan belum memiliki tanggal jatuh tempo')+'. Saldo baru dapat digunakan setelah jatuh tempo.');
+ alert('Tidak dapat '+action+'. '+asset.name+' '+(asset.maturity&&asset.maturity<=localTodayISO()&&!asset.maturityDestinationId?'sudah jatuh tempo, tetapi pocket tujuan pencairan belum diatur. Edit aset terlebih dahulu.':'masih terkunci'+(asset.maturity?' sampai '+asset.maturity:' dan belum memiliki tanggal jatuh tempo')+'. Saldo baru dapat digunakan setelah jatuh tempo.'));
  return false;
 }
 function rupiah(n){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0)}

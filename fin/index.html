@@ -169,19 +169,24 @@ th,td{padding:8px 7px}
 }
 
 
-/* Feature launcher: keep the workspace collapsed until selected */
+/* Feature launcher with centered modal workspace */
 .feature-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 22px}
 .feature-nav button{min-height:76px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;background:var(--panel);color:var(--card-text);border:1px solid var(--line);border-radius:17px;padding:14px 16px!important}
 .feature-nav button strong{font-size:13px}
 .feature-nav button span{font-size:10px;font-weight:600;opacity:.68}
-.feature-nav button[aria-pressed="true"]{border-color:var(--orange);box-shadow:0 0 0 2px color-mix(in srgb,var(--orange) 18%,transparent)}
-.feature-panel[hidden]{display:none!important}
-.feature-panel{animation:featureReveal .18s ease-out}
-.feature-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
-.feature-panel-head h2{margin:0}
-@keyframes featureReveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:600px){.feature-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.feature-nav button{min-height:68px;padding:11px!important}.feature-nav button strong{font-size:12px}.feature-nav button span{font-size:9px}}
-@media(prefers-reduced-motion:reduce){.feature-panel{animation:none}}
+.feature-panel[hidden],.feature-modal[hidden]{display:none!important}
+.feature-modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:clamp(10px,3vw,28px)}
+.feature-modal-backdrop{position:absolute;inset:0;background:rgba(5,12,22,.68);backdrop-filter:blur(5px)}
+.feature-modal-dialog{position:relative;z-index:1;width:min(100%,1080px);max-height:min(90dvh,900px);overflow:auto;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:22px;padding:clamp(14px,2.5vw,26px);box-shadow:0 24px 90px rgba(0,0,0,.32);animation:featureReveal .18s ease-out}
+.feature-modal-header{position:sticky;top:calc(-1 * clamp(14px,2.5vw,26px));z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 14px;margin-bottom:14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.feature-modal-header h2{font-size:19px;margin:0}
+.feature-modal-close{flex:0 0 auto;min-width:40px;min-height:40px;border-radius:12px!important;padding:8px!important}
+.feature-modal .feature-panel{margin:0!important;animation:none}
+.feature-modal .feature-panel.layout{display:grid}
+body.feature-modal-open{overflow:hidden}
+@keyframes featureReveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.feature-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.feature-nav button{min-height:68px;padding:11px!important}.feature-nav button strong{font-size:12px}.feature-nav button span{font-size:9px}.feature-modal{padding:8px;align-items:center}.feature-modal-dialog{width:100%;max-height:94dvh;border-radius:17px;padding:14px}.feature-modal-header{top:-14px}}
+@media(prefers-reduced-motion:reduce){.feature-modal-dialog{animation:none}}
 </style>
 </head>
 <body><main class="wrap">
@@ -216,6 +221,10 @@ th,td{padding:8px 7px}
 <div class="card summary-card accrual-summary"><div class="metric-label">Saldo Akrual</div><div class="metric" id="totalAccrual">Rp0</div><div class="metric-note">Estimasi imbal hasil bersih yang telah berjalan</div></div>
 <div class="card summary-card investment-summary"><div class="metric-label">Total Investasi Ditahan</div><div class="metric" id="totalLockedInvestment">Rp0</div><div class="metric-note">Pokok deposito dan investasi berjangka yang masih terkunci</div></div>
 </section>
+<div class="feature-modal" id="featureModal" hidden>
+<div class="feature-modal-backdrop" data-close-feature></div>
+<div class="feature-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="featureModalTitle" tabindex="-1">
+<div class="feature-modal-header"><h2 id="featureModalTitle">Fitur</h2><button type="button" class="secondary feature-modal-close" id="closeFeatureModal" aria-label="Tutup fitur">✕</button></div>
 <section class="layout feature-panel" data-feature-panel="assets" hidden>
 <div class="card"><h2 class="section-title">Tambah aset</h2><form id="assetForm"><div class="form-grid">
 <div class="field"><label for="assetName">Nama aset</label><input id="assetName" required maxlength="60" placeholder="Contoh: tabungan"></div>
@@ -261,6 +270,7 @@ th,td{padding:8px 7px}
 </div><div class="actions"><button type="submit" id="txSubmitBtn">Tambah transaksi</button><button class="secondary" id="cancelEditTx" type="button" hidden>Batalkan edit</button><button class="secondary" id="exportBtn" type="button">Ekspor cadangan JSON</button><button class="secondary" id="csvBtn" type="button">Ekspor transaksi CSV</button><button class="secondary" id="importBtn" type="button">Impor cadangan JSON</button><input id="importFile" type="file" accept="application/json,.json" hidden></div></form>
 <div class="table-wrap" style="margin-top:18px"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Sumber dana</th><th>Nominal</th><th>Catatan</th><th></th></tr></thead><tbody id="txRows"></tbody></table></div><div id="txEmpty" class="empty">Belum ada transaksi yang dicatat.</div></section>
 <section class="card feature-panel" data-feature-panel="settings" style="margin-top:14px" hidden><h2 class="section-title">Pengaturan & Backup</h2><p class="small">Kelola cadangan dan tindakan data Finance.</p><div class="actions"><button class="danger" id="resetBtn" type="button">Hapus semua data lokal</button></div></section>
+</div></div>
 <footer class="footer">Finance Dashboard • Data disimpan secara lokal di browser ini. Ekspor cadangan secara berkala. Dashboard ini alat pencatatan sederhana, bukan aplikasi bank atau penasihat investasi.</footer>
 </main>
 <script type="module">
@@ -272,7 +282,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
  apply(saved==='light'?'light':'dark');
  toggle.addEventListener('click',()=>{const next=root.dataset.theme==='dark'?'light':'dark';apply(next);try{localStorage.setItem('ramaspace-theme',next)}catch(e){}});
 })();
-document.getElementById('featureNav').addEventListener('click',e=>{const button=e.target.closest('[data-feature]');if(!button)return;const selected=button.dataset.feature;document.querySelectorAll('[data-feature-panel]').forEach(panel=>{panel.hidden=selected==='summary'||panel.dataset.featurePanel!==selected});document.querySelectorAll('#featureNav [data-feature]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));});
+const featureModal=document.getElementById('featureModal'),featureDialog=featureModal.querySelector('.feature-modal-dialog'),featureTitle=document.getElementById('featureModalTitle'),closeFeatureModal=()=>{featureModal.hidden=true;document.body.classList.remove('feature-modal-open');document.querySelectorAll('[data-feature-panel]').forEach(panel=>panel.hidden=true);document.querySelectorAll('#featureNav [data-feature]').forEach(item=>item.setAttribute('aria-pressed','false'));};document.getElementById('featureNav').addEventListener('click',e=>{const button=e.target.closest('[data-feature]');if(!button)return;const selected=button.dataset.feature;const titles={assets:'Aset & Target',reimburse:'Reimburse',transfer:'Transfer',liabilities:'Kewajiban',transactions:'Transaksi',settings:'Pengaturan & Backup'};document.querySelectorAll('[data-feature-panel]').forEach(panel=>{panel.hidden=panel.dataset.featurePanel!==selected});featureTitle.textContent=titles[selected]||'Fitur';featureModal.hidden=false;document.body.classList.add('feature-modal-open');document.querySelectorAll('#featureNav [data-feature]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));featureDialog.focus();});document.getElementById('closeFeatureModal').addEventListener('click',closeFeatureModal);featureModal.addEventListener('click',e=>{if(e.target.matches('[data-close-feature]'))closeFeatureModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!featureModal.hidden)closeFeatureModal()});
 const KEY='rama-finance-dashboard-v1';
 const SUPABASE_URL='https://kqsbmiezntzcflxnozhk.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_osCbK-oQHAqQ_kFgncxXNw_ASOvPo6n';

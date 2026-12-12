@@ -311,19 +311,32 @@ body.feature-modal-open{overflow:hidden}
 }
 
 
-/* Finance Space launch splash */
-#financeSplash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#303841;opacity:1;visibility:visible;transition:opacity .48s ease,visibility .48s ease}
+/* Premium abstract Finance launch sequence */
+#financeSplash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#263b46 0%,#17232d 36%,#101820 72%,#0b1118 100%);color:#f1eee8;opacity:1;visibility:visible;transition:opacity .8s cubic-bezier(.22,.7,.18,1),visibility .8s ease}
+#financeSplash:before,#financeSplash:after{content:"";position:absolute;pointer-events:none;border-radius:50%;inset:50% auto auto 50%;transform:translate(-50%,-50%)}
+#financeSplash:before{width:min(78vw,560px);aspect-ratio:1;border:1px solid rgba(118,171,174,.13);box-shadow:0 0 90px rgba(118,171,174,.08),inset 0 0 80px rgba(118,171,174,.035);animation:splashHalo 5s ease-in-out infinite}
+#financeSplash:after{width:min(54vw,360px);aspect-ratio:1;border:1px solid rgba(239,232,221,.08);animation:splashHalo 5s 1s ease-in-out infinite reverse}
 #financeSplash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-#financeSplash .splash-mark{width:min(63vw,438px);aspect-ratio:1;background:#fff;display:grid;place-items:center;box-shadow:0 18px 55px rgba(0,0,0,.12);animation:financeMarkIn .82s cubic-bezier(.2,.8,.2,1) both}
-#financeSplash .splash-wordmark{color:#050505;font-family:'Plus Jakarta Sans',Inter,ui-sans-serif,system-ui,sans-serif;font-weight:800;font-size:clamp(31px,8vw,56px);letter-spacing:-.075em;line-height:.91;text-align:center;transform:translateY(-1px)}
-#financeSplash .splash-wordmark span{display:block}
-#financeSplash .splash-wordmark span+span{margin-left:42px}
-@keyframes financeMarkIn{0%{opacity:0;transform:scale(.84) translateY(14px)}65%{opacity:1;transform:scale(1.025) translateY(0)}100%{opacity:1;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){#financeSplash,#financeSplash .splash-mark{transition:none!important;animation:none!important}}
+#financeSplash .splash-scene{position:relative;z-index:1;width:min(88vw,520px);display:flex;flex-direction:column;align-items:center;text-align:center}
+#financeSplash .splash-orbit{position:relative;width:76px;height:76px;margin-bottom:34px;border:1px solid rgba(118,171,174,.38);border-radius:50%;display:grid;place-items:center;animation:splashRise 1.15s cubic-bezier(.2,.8,.2,1) both}
+#financeSplash .splash-orbit:before{content:"";width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#e4f1ed 0%,#76ABAE 30%,rgba(118,171,174,.12) 72%);box-shadow:0 0 28px rgba(118,171,174,.5),0 0 70px rgba(118,171,174,.2);animation:splashPulse 2.8s ease-in-out infinite}
+#financeSplash .splash-orbit:after{content:"";position:absolute;inset:-8px;border:1px solid transparent;border-top-color:rgba(239,232,221,.68);border-right-color:rgba(118,171,174,.38);border-radius:50%;transform:rotate(-32deg);animation:splashRotate 5.5s linear infinite}
+#financeSplash .splash-kicker{font-size:9px;font-weight:700;letter-spacing:.34em;text-transform:uppercase;color:#91bfc0;opacity:0;animation:splashTextIn .8s .28s ease forwards}
+#financeSplash .splash-title{margin:17px 0 0;font-size:clamp(23px,5.4vw,34px);line-height:1.25;font-weight:500;letter-spacing:-.045em;color:#f1eee8;opacity:0;transform:translateY(13px);animation:splashTextIn .95s .42s cubic-bezier(.2,.8,.2,1) forwards}
+#financeSplash .splash-rule{position:relative;width:124px;height:1px;margin-top:27px;overflow:hidden;background:rgba(239,232,221,.12)}
+#financeSplash .splash-rule:after{content:"";position:absolute;inset:0 auto 0 0;width:42%;background:linear-gradient(90deg,transparent,#9ac8c5,transparent);animation:splashSweep 1.8s .45s ease-in-out infinite}
+#financeSplash .splash-caption{margin-top:16px;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(239,232,221,.43);opacity:0;animation:splashTextIn .8s .72s ease forwards}
+@keyframes splashTextIn{to{opacity:1;transform:translateY(0)}}
+@keyframes splashRise{from{opacity:0;transform:translateY(18px) scale(.88)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes splashPulse{0%,100%{transform:scale(.9);filter:brightness(.9)}50%{transform:scale(1.08);filter:brightness(1.2)}}
+@keyframes splashRotate{to{transform:rotate(328deg)}}
+@keyframes splashHalo{0%,100%{opacity:.42;scale:.96}50%{opacity:1;scale:1.04}}
+@keyframes splashSweep{0%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
+@media(prefers-reduced-motion:reduce){#financeSplash,#financeSplash:before,#financeSplash:after,#financeSplash *{transition:none!important;animation:none!important}#financeSplash .splash-kicker,#financeSplash .splash-title,#financeSplash .splash-caption{opacity:1;transform:none}}
 
 </style>
 </head>
-<body><div id="financeSplash" aria-hidden="true"><div class="splash-mark"><div class="splash-wordmark"><span>finance</span><span>space</span></div></div></div><div class="save-toast" id="saveToast" role="status" aria-live="polite"><span class="save-toast-icon">✓</span><span><strong id="saveToastTitle">Berhasil disimpan</strong><small id="saveToastDetail">Perubahan tersimpan dengan aman.</small></span></div><main class="wrap">
+<body><div id="financeSplash" aria-hidden="true"><div class="splash-scene"><div class="splash-orbit"></div><div class="splash-kicker">PERSONAL FINANCE</div><div class="splash-title">A clearer view of<br>your wealth.</div><div class="splash-rule"></div><div class="splash-caption">Your financial space</div></div></div><div class="save-toast" id="saveToast" role="status" aria-live="polite"><span class="save-toast-icon">✓</span><span><strong id="saveToastTitle">Berhasil disimpan</strong><small id="saveToastDetail">Perubahan tersimpan dengan aman.</small></span></div><main class="wrap">
 
 <header class="top"><div><div class="eyebrow">Personal finance</div><h1>Finance Dashboard</h1><p class="sub">Catat pemasukan, pengeluaran, saldo aset, dan perkembangan keuangan pribadi.</p></div><div id="cloudBar"><a class="secondary" href="/" aria-label="Kembali ke RamaSpace">Home</a><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" aria-pressed="true">☀</button><span class="pill" id="cloudStatus">Menghubungkan database…</span><button class="secondary" id="signOutBtn" type="button">Keluar</button></div></header>
 
@@ -732,7 +745,7 @@ if ('serviceWorker' in navigator) {
   const splash = document.getElementById('financeSplash');
   if (!splash) return;
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const visibleFor = reduced ? 280 : 1450;
+  const visibleFor = reduced ? 280 : 2100;
   window.setTimeout(() => {
     splash.classList.add('is-leaving');
     window.setTimeout(() => splash.remove(), reduced ? 80 : 520);

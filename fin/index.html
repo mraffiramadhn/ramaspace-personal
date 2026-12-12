@@ -72,6 +72,52 @@ button:hover,a.secondary:hover{transform:translateY(-2px);box-shadow:0 6px 16px 
 @media(max-width:420px){.wrap{padding:20px 12px 40px}.card{padding:14px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.grid{gap:9px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 body:not(.authenticated) .wrap>header,body:not(.authenticated) .wrap>.notice,body:not(.authenticated) .wrap>section:not(#authGate){display:none!important}#authGate[hidden]{display:none!important}
+
+/* RamaSpace Personal visual refinement */
+:root{--radius-xl:28px;--shadow-soft:0 12px 34px rgba(0,0,0,.12)}
+.wrap{max-width:1240px;padding:34px 24px 72px}
+.top{align-items:flex-end;margin-bottom:30px;padding:8px 0 24px;border-bottom:1px solid color-mix(in srgb,var(--text) 16%,transparent)}
+.top h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.065em;line-height:1.04;margin:7px 0 9px}
+.eyebrow{font-size:11px;letter-spacing:.19em}
+.sub{font-size:14px;max-width:620px;line-height:1.7}
+#cloudBar{gap:9px}
+#cloudBar .pill{font-weight:700;border-radius:999px;padding:9px 14px}
+a.secondary,button.secondary,.theme-toggle{border-radius:14px!important;padding:10px 15px!important;font-size:12px!important;font-weight:800;transition:all .2s ease}
+.notice{border-radius:17px;padding:15px 18px;margin-bottom:22px;line-height:1.7;background:color-mix(in srgb,var(--cyan) 12%,var(--panel));border-color:color-mix(in srgb,var(--cyan) 36%,var(--line));font-size:12px}
+.summary-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:24px}
+.card{border-radius:var(--radius-xl);padding:23px;box-shadow:var(--shadow-soft)}
+.summary-card{position:relative;overflow:hidden;min-height:150px;padding:21px 22px 19px;border:1px solid color-mix(in srgb,var(--card-text) 9%,transparent);box-shadow:0 8px 22px rgba(0,0,0,.08)}
+.summary-card:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:color-mix(in srgb,var(--cyan) 72%,transparent);opacity:.9}
+.summary-card.reimburse-summary:before,.summary-card.networth-summary:before{background:var(--orange)}
+.summary-card .metric-label{font-size:12px;letter-spacing:.025em;font-weight:800;opacity:.72}
+.summary-card .metric{font-size:clamp(20px,2vw,27px);letter-spacing:-.06em;margin:12px 0 7px;line-height:1.12}
+.summary-card .metric-note{font-size:11px;line-height:1.55;max-width:240px}
+.reimburse-summary{background:color-mix(in srgb,var(--cyan) 16%,var(--panel))}
+.networth-summary{background:color-mix(in srgb,var(--orange) 9%,var(--panel))}
+.accrual-summary{background:color-mix(in srgb,var(--cyan) 10%,var(--panel))}
+.investment-summary{background:color-mix(in srgb,#64748b 12%,var(--panel))}
+.layout{gap:18px;margin-top:18px}
+.section-title{font-size:19px;letter-spacing:-.04em;margin-bottom:18px}
+.field{gap:8px}
+label{font-size:12px;font-weight:800;letter-spacing:.01em}
+input,select{border-radius:13px;padding:12px 14px;min-height:46px;transition:border-color .2s,box-shadow .2s}
+button{border-radius:13px;padding:11px 16px;font-size:12px;letter-spacing:.01em}
+button.danger{border-radius:10px}
+.table-wrap{border:1px solid var(--line);border-radius:16px}
+table{font-size:12px}
+th,td{padding:13px 11px}
+th{font-size:10px;text-transform:uppercase;letter-spacing:.09em}
+.progress{height:10px}
+.chartbars{height:116px;gap:10px}
+.bar{border-radius:8px 8px 3px 3px}
+.footer{padding-top:22px;border-top:1px solid color-mix(in srgb,var(--text) 14%,transparent)}
+.card:hover{transform:translateY(-3px);box-shadow:0 15px 32px rgba(0,0,0,.14)}
+.summary-card:hover{border-color:color-mix(in srgb,var(--orange) 75%,transparent)}
+@media(max-width:980px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){.wrap{padding:24px 16px 48px}.top{align-items:flex-start;gap:18px}.top h1{font-size:clamp(32px,8vw,44px)}.summary-grid{gap:11px}.summary-card{min-height:142px;padding:18px}.card{border-radius:23px;padding:19px}}
+@media(max-width:420px){.wrap{padding:18px 12px 40px}.top{margin-bottom:20px;padding-bottom:18px}.top h1{font-size:32px}.sub{font-size:12px}.summary-grid{gap:9px}.summary-card{min-height:132px;padding:14px 13px 13px;border-radius:19px}.summary-card .metric{font-size:clamp(17px,5vw,22px);margin:10px 0 6px}.summary-card .metric-label{font-size:11px}.summary-card .metric-note{font-size:10px;line-height:1.45}.card{padding:15px;border-radius:19px}.notice{padding:12px 14px}.layout{gap:12px}}
+@media(prefers-reduced-motion:reduce){.card,.summary-card,button,a.secondary{transition:none!important}}
+
 </style>
 </head>
 <body><main class="wrap">

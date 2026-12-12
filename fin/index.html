@@ -396,12 +396,13 @@ function syncNameTrigger(select){
  let trigger=pickerTrigger(select);
  if(!trigger&&select.id!=='reimburseSourcePerson'&&select.id!=='reimbursePersonView'){attachValuePicker(select);trigger=pickerTrigger(select)}
  if(!trigger)return;
- let label=trigger.querySelector('.trigger-placeholder');
- if(!label){label=document.createElement('span');label.className='trigger-placeholder';trigger.prepend(label)}
+ const label=document.createElement('span');label.className='trigger-placeholder';
  const selected=[...select.options].find(option=>option.value===select.value);
  const placeholder=[...select.options].find(option=>option.value==='');
  label.textContent=selected?selected.textContent.trim():(placeholder?.textContent.trim()||'Pilih...');
  label.classList.toggle('trigger-placeholder',!selected);
+ const chevron=document.createElement('span');chevron.className='trigger-chevron';chevron.textContent='⌄';
+ trigger.replaceChildren(label,chevron);
  trigger.setAttribute('aria-label',(pickerLabels[select.id]||'Pilih opsi')+': '+label.textContent);
 }
 function syncAllPickerTriggers(){document.querySelectorAll('select').forEach(select=>{try{syncNameTrigger(select)}catch(error){console.error('Finance picker sync failed:',select.id,error)}})}
@@ -440,7 +441,7 @@ function attachValuePicker(select){
  if(pickerTrigger(select))return;
  const trigger=document.createElement('button');trigger.type='button';trigger.className='floating-select-trigger';trigger.dataset.floatingSelect=select.id;trigger.setAttribute('aria-haspopup','dialog');
  trigger.innerHTML='<span class="trigger-placeholder"></span><span class="trigger-chevron">⌄</span>';
- select.insertAdjacentElement('afterend',trigger);
+ select.replaceWith(trigger);
  parkNativeSelect(select);
  syncNameTrigger(select);
  trigger.addEventListener('click',()=>openValuePicker(select,trigger));
@@ -450,6 +451,7 @@ document.querySelectorAll('select').forEach(select=>{
  if(select.id==='reimburseSourcePerson'||select.id==='reimbursePersonView'){
   const trigger=pickerTrigger(select);
   if(trigger)trigger.addEventListener('click',()=>openValuePicker(select,trigger));
+  if(!trigger){const replacement=document.createElement('button');replacement.type='button';replacement.className='floating-select-trigger';replacement.dataset.floatingSelect=select.id;replacement.setAttribute('aria-haspopup','dialog');replacement.addEventListener('click',()=>openValuePicker(select,replacement));select.replaceWith(replacement)}
   parkNativeSelect(select);syncNameTrigger(select);
  }else attachValuePicker(select);
 });

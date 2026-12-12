@@ -371,7 +371,7 @@ async function renderCardDirectory(){
     }catch{const err=document.createElement('p');err.textContent='Informasi salah satu kartu tidak dapat dibaca.';root.appendChild(err)}
   }
 }
-function clearCardAccess(){
+async function clearCardAccess(){
   if(cardAccessTimer){clearTimeout(cardAccessTimer);cardAccessTimer=null}
   cardAccessUntil=0;cardPinKey=null;
   $('cardCountdown').textContent='';
@@ -429,7 +429,7 @@ async function renderDecryptedCards(selectedId){
       const photos=document.createElement('div');
       for(const [label,src] of [['Depan',data.photoFront],['Belakang',data.photoBack]])if(src){const wrap=document.createElement('div');const cap=document.createElement('p');cap.textContent='Foto '+label;const img=document.createElement('img');img.src=src;img.alt='Foto kartu '+label;wrap.append(cap,img);photos.appendChild(wrap)}
       card.appendChild(photos);
-      const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Hapus kartu';del.style.marginTop='10px';del.addEventListener('click',async()=>{if(Date.now()>cardAccessUntil)return expireCardAccess();if(!confirm('Hapus kartu ini secara permanen?'))return;const {error}=await supabase.from('documents_cards').delete().eq('id',row.id).eq('user_id',user.id);if(error){message('cardMessage','Gagal menghapus kartu: '+error.message);return}await loadCards();if(Date.now()<cardAccessUntil)await renderDecryptedCards()});card.appendChild(del);
+      const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Hapus kartu';del.style.marginTop='10px';del.addEventListener('click',async()=>{if(Date.now()>cardAccessUntil)return expireCardAccess();if(!confirm('Hapus kartu ini secara permanen?'))return;const {error}=await supabase.from('documents_cards').delete().eq('id',row.id).eq('user_id',user.id);if(error){message('cardMessage','Gagal menghapus kartu: '+error.message);return}await loadCards();expireCardAccess()});card.appendChild(del);
       root.appendChild(card);
     }catch{const err=document.createElement('p');err.textContent='Satu kartu tidak dapat didekripsi.';root.appendChild(err)}
   }

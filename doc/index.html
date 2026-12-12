@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#303841">
+<meta name="application-name" content="Documents — RamaSpace">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Documents">
+<link rel="icon" type="image/png" sizes="512x512" href="../favicon-web.png">
+<title>Documents — RamaSpace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#303841;--panel:#EFE8DD;--panel2:#E5DED3;--line:rgba(48,56,65,.16);--text:#EFE8DD;--card-text:#303841;--muted:#68737A;--cyan:#76ABAE;--orange:#FF5722;--red:#B94A50;--green:#34765B}
+html[data-theme="light"]{color-scheme:light;--bg:#EFE8DD;--panel:#303841;--panel2:#39434D;--line:rgba(239,232,221,.18);--text:#303841;--card-text:#EFE8DD;--muted:#C1C7CA;--red:#FF9298;--green:#8DD6AD}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 'Plus Jakarta Sans',Inter,system-ui,sans-serif;min-height:100vh;transition:background .25s,color .25s}
+button,input{font:inherit}button{cursor:pointer}
+.wrap{max-width:1080px;margin:auto;padding:26px 20px 64px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid color-mix(in srgb,var(--text) 16%,transparent)}
+.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--panel);color:var(--card-text);font-weight:900;font-size:18px}
+.eyebrow{font-size:10px;letter-spacing:.19em;text-transform:uppercase;color:var(--cyan);font-weight:800}.brand-name{font-size:18px;font-weight:900;letter-spacing:-.04em}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button.secondary,a.secondary{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:13px;padding:9px 13px;background:var(--panel);color:var(--card-text);font-size:12px;font-weight:800;text-decoration:none}
+button.primary{border:1px solid var(--orange);border-radius:13px;padding:11px 16px;background:var(--orange);color:white;font-weight:800}
+button:disabled{opacity:.55;cursor:not-allowed}
+.hero{margin:26px 0 22px}.hero h1{font-size:clamp(32px,6vw,52px);letter-spacing:-.065em;line-height:1.05;margin:8px 0}.hero p{max-width:680px;color:var(--text);opacity:.72;margin:0;line-height:1.8}
+.card{background:var(--panel);color:var(--card-text);border:1px solid var(--line);border-radius:26px;padding:clamp(20px,4vw,30px);box-shadow:0 12px 34px rgba(0,0,0,.1)}
+.card h2{font-size:22px;letter-spacing:-.04em;margin:0 0 7px;font-weight:900}.card p{font-size:12px;line-height:1.75;color:var(--card-text);opacity:.72;margin:0 0 18px}
+.field{display:flex;flex-direction:column;gap:6px;margin:13px 0}.field label{font-size:11px;font-weight:800;opacity:.8}
+.field input{width:100%;border:1px solid color-mix(in srgb,var(--card-text) 22%,transparent);background:color-mix(in srgb,var(--panel) 86%,var(--bg));color:var(--card-text);border-radius:12px;padding:12px 13px;outline:none}
+.field input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px color-mix(in srgb,var(--cyan) 20%,transparent)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.full{grid-column:1/-1}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.message{min-height:20px;margin-top:12px!important;font-size:11px!important;color:var(--red)!important;opacity:1!important}.message.ok{color:var(--green)!important}
+.note{padding:13px 15px;border-radius:14px;background:color-mix(in srgb,var(--cyan) 14%,var(--panel));border:1px solid color-mix(in srgb,var(--cyan) 35%,var(--line));font-size:11px;line-height:1.75;margin:16px 0;color:var(--card-text)}
+.warning{background:color-mix(in srgb,var(--orange) 10%,var(--panel));border-color:color-mix(in srgb,var(--orange) 32%,var(--line))}
+.hidden{display:none!important}
+.key-display{font-family:ui-monospace,SFMono-Regular,monospace;font-size:clamp(14px,3vw,19px);font-weight:800;letter-spacing:.08em;line-height:1.8;word-break:break-word;padding:18px;border:1px dashed color-mix(in srgb,var(--card-text) 35%,transparent);border-radius:15px;background:color-mix(in srgb,var(--cyan) 10%,var(--panel));margin:16px 0}
+.status-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.metric{padding:17px;border-radius:18px;background:var(--panel);border:1px solid var(--line);color:var(--card-text)}
+.metric strong{display:block;font-size:18px;letter-spacing:-.04em}.metric span{font-size:10px;opacity:.7;font-weight:700}
+.empty{padding:28px 18px;border:1px dashed color-mix(in srgb,var(--text) 24%,transparent);border-radius:18px;text-align:center;color:var(--text);opacity:.7;font-size:12px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line)}th{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.65}
+footer{padding-top:28px;text-align:center;font-size:10px;opacity:.55}
+@media(max-width:680px){.wrap{padding:18px 13px 44px}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.grid{grid-template-columns:1fr}.card{border-radius:22px}.hero{margin-top:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand"><div class="brand-mark">R</div><div><div class="eyebrow">RamaSpace · Private Space</div><div class="brand-name">Documents</div></div></div>
+  <div class="top-actions"><a class="secondary" href="/">← Dashboard</a><button class="secondary" id="themeToggle" type="button">☼ Tema</button></div>
+</header>
+<section class="hero"><div class="eyebrow">PERSONAL DOCUMENT VAULT</div><h1>Ruang dokumen<br>pribadimu.</h1><p>Arsip pribadi dengan enkripsi di perangkat. Kunci vault hanya berada di memori selama sesi aktif dan akan dikunci kembali saat halaman ditinggalkan.</p></section>
+
+<section id="loadingCard" class="card"><h2>Memeriksa keamanan vault…</h2><p>Menyiapkan koneksi akun dan status Documents Space.</p><div class="note">Jangan tutup halaman selama pemeriksaan berlangsung.</div></section>
+
+<section id="signedOutCard" class="card hidden"><h2>Masuk ke RamaSpace terlebih dahulu</h2><p>Documents menggunakan identitas akun RamaSpace yang sama, tetapi password vault dan PIN Documents dibuat terpisah.</p><div class="actions"><a class="secondary" href="/">Kembali ke halaman masuk</a></div></section>
+
+<section id="setupCard" class="card hidden">
+  <div class="eyebrow">FIRST-TIME SETUP</div><h2>Buat Documents Vault</h2>
+  <p>Atur password dan PIN khusus Documents. Keduanya tidak mengubah password akun RamaSpace maupun PIN Finance.</p>
+  <div class="form-grid">
+    <div class="field"><label for="setupPassword">Password Documents</label><input id="setupPassword" type="password" minlength="12" autocomplete="new-password" placeholder="Minimal 12 karakter"></div>
+    <div class="field"><label for="setupPassword2">Konfirmasi password</label><input id="setupPassword2" type="password" minlength="12" autocomplete="new-password" placeholder="Ulangi password"></div>
+    <div class="field"><label for="setupPin">PIN Documents (6 digit)</label><input id="setupPin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" placeholder="6 angka"></div>
+    <div class="field"><label for="setupPin2">Konfirmasi PIN</label><input id="setupPin2" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" placeholder="Ulangi PIN"></div>
+  </div>
+  <div class="note warning">Password Documents adalah kunci utama untuk membuka vault. PIN hanya menjadi lapisan verifikasi tambahan setelah password berhasil membuka kunci. Jangan gunakan password yang sama dengan akun lain.</div>
+  <div class="actions"><button class="primary" id="beginSetup">Buat Recovery Key</button></div><p id="setupMessage" class="message" role="status"></p>
+</section>
+
+<section id="recoveryCard" class="card hidden">
+  <div class="eyebrow">RECOVERY KEY · SIMPAN SEKALI</div><h2>Amankan Recovery Key</h2>
+  <p>Recovery Key berikut dibuat secara acak dan hanya ditampilkan pada tahap ini. Simpan di tempat aman yang tidak sama dengan perangkat ini. Tanpa Recovery Key, pemulihan jika password hilang dapat menjadi mustahil.</p>
+  <div class="key-display" id="recoveryKeyDisplay"></div>
+  <div class="actions"><button class="secondary" id="copyRecoveryKey">Salin Recovery Key</button></div>
+  <div class="field"><label for="recoveryConfirm">Ketik ulang Recovery Key untuk konfirmasi</label><input id="recoveryConfirm" type="text" autocomplete="off" spellcheck="false" placeholder="Masukkan Recovery Key persis seperti di atas"></div>
+  <div class="note">Jangan kirim Recovery Key melalui chat, email, atau formulir dukungan. RamaSpace tidak akan meminta Recovery Key darimu.</div>
+  <div class="actions"><button class="primary" id="activateVault">Konfirmasi & Aktifkan Vault</button></div><p id="recoveryMessage" class="message" role="status"></p>
+</section>
+
+<section id="unlockCard" class="card hidden">
+  <div class="eyebrow">VAULT LOCKED</div><h2>Buka Documents</h2><p>Masukkan password Documents dan PIN khusus vault. Kunci enkripsi tidak disimpan di browser setelah halaman ditutup atau dikunci.</p>
+  <div class="field"><label for="unlockPassword">Password Documents</label><input id="unlockPassword" type="password" autocomplete="current-password" placeholder="Password Documents"></div>
+  <div class="field"><label for="unlockPin">PIN Documents</label><input id="unlockPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 digit PIN"></div>
+  <div class="actions"><button class="primary" id="unlockVault">Buka Vault</button><button class="secondary" id="showRecover">Pulihkan akses</button></div><p id="unlockMessage" class="message" role="status"></p>
+</section>
+
+<section id="recoverCard" class="card hidden">
+  <div class="eyebrow">ACCOUNT RECOVERY</div><h2>Pulihkan akses vault</h2><p>Recovery Key digunakan untuk membuka kunci enkripsi dan membuat password serta PIN Documents yang baru.</p>
+  <div class="field"><label for="recoverKey">Recovery Key</label><input id="recoverKey" type="text" autocomplete="off" spellcheck="false" placeholder="Masukkan Recovery Key"></div>
+  <div class="form-grid">
+    <div class="field"><label for="newPassword">Password Documents baru</label><input id="newPassword" type="password" autocomplete="new-password" placeholder="Minimal 12 karakter"></div>
+    <div class="field"><label for="newPassword2">Konfirmasi password baru</label><input id="newPassword2" type="password" autocomplete="new-password" placeholder="Ulangi password"></div>
+    <div class="field"><label for="newPin">PIN Documents baru</label><input id="newPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 angka"></div>
+    <div class="field"><label for="newPin2">Konfirmasi PIN baru</label><input id="newPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Ulangi PIN"></div>
+  </div>
+  <div class="actions"><button class="primary" id="recoverVault">Pulihkan & Ganti Kredensial</button><button class="secondary" id="cancelRecover">Kembali</button></div><p id="recoverMessage" class="message" role="status"></p>
+</section>
+
+<section id="vaultCard" class="hidden">
+  <div class="status-row"><div><div class="eyebrow">ENCRYPTED PRIVATE SPACE</div><h2 style="font-size:clamp(25px,5vw,38px);letter-spacing:-.06em;margin:5px 0">Documents Vault</h2><p style="font-size:12px;opacity:.7;margin:0">Vault terbuka hanya di sesi ini.</p></div><div class="status"><span class="dot"></span> Terbuka</div></div>
+  <div class="grid">
+    <div class="metric"><strong id="documentCount">0</strong><span>Dokumen terindeks</span></div>
+    <div class="metric"><strong>AES-256-GCM</strong><span>Enkripsi sisi perangkat</span></div>
+    <div class="metric"><strong>Private</strong><span>Metadata terenkripsi</span></div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="eyebrow">GOOGLE DRIVE CONNECTION</div><h2 style="margin-top:6px">Penyimpanan terenkripsi</h2>
+    <p>Integrasi Google Drive belum diaktifkan. File belum dapat diunggah atau diunduh sampai OAuth Google dan layanan token server-side dikonfigurasi. Tidak ada file yang akan dikirim tanpa enkripsi.</p>
+    <div class="status"><span class="dot" style="background:var(--orange)"></span> Menunggu konfigurasi OAuth</div>
+  </div>
+  <div class="card">
+    <div class="status-row"><div><h2>Arsip dokumen</h2><p>Metadata akan didekripsi hanya di perangkat setelah vault dibuka.</p></div><button class="secondary" id="refreshDocuments">↻ Segarkan</button></div>
+    <div id="documentsList" class="empty">Belum ada dokumen. Koneksi Google Drive diperlukan sebelum file dapat ditambahkan.</div>
+  </div>
+  <div class="actions"><button class="secondary" id="lockVault">Kunci Vault</button><button class="secondary" id="logoutAccount">Keluar dari akun RamaSpace</button></div>
+</section>
+
+<footer>RamaSpace Documents · Client-side encrypted · © 2026</footer>
+</div>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.105.0';
+const SUPABASE_URL='https://kqsbmiezntzcflxnozhk.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_osCbK-oQHAqQ_kFgncxXNw_ASOvPo6n';
+const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id);
+const panels=['loadingCard','signedOutCard','setupCard','recoveryCard','unlockCard','recoverCard','vaultCard'];
+const show=id=>panels.forEach(p=>$(p).classList.toggle('hidden',p!==id));
+const encoder=new TextEncoder(),decoder=new TextDecoder();
+const ITERATIONS=600000;
+let user=null,vaultRecord=null,vaultKey=null,setupDraft=null,recoveryDraft=null,unlocked=false;
+function randomBytes(n){return crypto.getRandomValues(new Uint8Array(n))}
+function b64(bytes){let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s)}
+function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+function base32(bytes){const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let bits=0,value=0,out='';for(const byte of bytes){value=(value<<8)|byte;bits+=8;while(bits>=5){out+=alphabet[(value>>>(bits-5))&31];bits-=5}}if(bits>0)out+=alphabet[(value<<(5-bits))&31];return out.match(/.{1,4}/g).join('-')}
+function normalizeRecovery(s){return s.toUpperCase().replace(/[^A-Z2-9]/g,'')}
+async function deriveAesKey(secret,salt,iterations=ITERATIONS){const material=await crypto.subtle.importKey('raw',encoder.encode(secret),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function wrapRaw(raw,key){const iv=randomBytes(12);const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,raw);return{cipher:b64(new Uint8Array(cipher)),iv:b64(iv)}}
+async function unwrapRaw(cipher,iv,key){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(iv)},key,unb64(cipher)))}
+async function importVaultKey(raw){return crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt'])}
+async function pinVerifier(raw,pin,salt){const material=await crypto.subtle.importKey('raw',raw,'HKDF',false,['deriveKey']);const key=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:encoder.encode('RamaSpace Documents PIN verifier v1')},material,{name:'HMAC',hash:'SHA-256',length:256},false,['sign']);return b64(new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode('RamaSpace Documents PIN:'+pin))))}
+function equalText(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
+function message(id,text,ok=false){$(id).textContent=text;$(id).classList.toggle('ok',ok)}
+function setBusy(button,busy,label){button.disabled=busy;if(busy){button.dataset.old=button.textContent;button.textContent=label||'Memproses…'}else if(button.dataset.old){button.textContent=button.dataset.old;delete button.dataset.old}}
+async function currentUser(){const {data,error}=await supabase.auth.getUser();if(error)throw error;return data.user}
+async function loadVault(){const {data,error}=await supabase.from('documents_vaults').select('*').eq('user_id',user.id).maybeSingle();if(error)throw error;return data}
+function validateSetup(){const p=$('setupPassword').value,p2=$('setupPassword2').value,pin=$('setupPin').value,pin2=$('setupPin2').value;if(p.length<12)throw Error('Password harus memiliki minimal 12 karakter.');if(p!==p2)throw Error('Konfirmasi password belum cocok.');if(!/^\d{6}$/.test(pin))throw Error('PIN harus tepat 6 digit.');if(pin!==pin2)throw Error('Konfirmasi PIN belum cocok.');return{password:p,pin}}
+async function makeWrappedRecord(raw,password,pin,recoveryKey){const salt=randomBytes(16),recoverySalt=randomBytes(16),pinSalt=randomBytes(16);const passwordKey=await deriveAesKey(password,salt);const recoveryWrappingKey=await deriveAesKey(normalizeRecovery(recoveryKey),recoverySalt);const wrapped=await wrapRaw(raw,passwordKey);const recoveryWrapped=await wrapRaw(raw,recoveryWrappingKey);return{kdf_salt:b64(salt),kdf_iterations:ITERATIONS,wrapped_data_key:wrapped.cipher,wrapped_data_key_iv:wrapped.iv,recovery_salt:b64(recoverySalt),recovery_wrapped_data_key:recoveryWrapped.cipher,recovery_wrapped_data_key_iv:recoveryWrapped.iv,pin_salt:b64(pinSalt),pin_verifier:await pinVerifier(raw,pin,pinSalt),recovery_confirmed_at:new Date().toISOString(),updated_at:new Date().toISOString()}}
+async function unlockWithPassword(password,pin){if(!vaultRecord)throw Error('Konfigurasi vault tidak ditemukan.');if(!/^\d{6}$/.test(pin))throw Error('Masukkan PIN 6 digit.');const wrappingKey=await deriveAesKey(password,unb64(vaultRecord.kdf_salt),vaultRecord.kdf_iterations);const raw=await unwrapRaw(vaultRecord.wrapped_data_key,vaultRecord.wrapped_data_key_iv,wrappingKey);const expected=await pinVerifier(raw,pin,unb64(vaultRecord.pin_salt));if(!equalText(expected,vaultRecord.pin_verifier)){raw.fill(0);throw Error('Password atau PIN Documents tidak cocok.')}vaultKey=await importVaultKey(raw);raw.fill(0);unlocked=true;await loadDocuments();show('vaultCard')}
+async function loadDocuments(){const {data,error}=await supabase.from('documents_items').select('id,drive_file_id,encrypted_metadata,encrypted_metadata_iv,created_at').eq('user_id',user.id).order('created_at',{ascending:false});if(error)throw error;const rows=[];for(const item of (data||[])){try{const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(item.encrypted_metadata_iv)},vaultKey,unb64(item.encrypted_metadata));rows.push({id:item.id,meta:JSON.parse(decoder.decode(plain)),created_at:item.created_at})}catch{rows.push({id:item.id,meta:{title:'Dokumen tidak dapat dibaca'},created_at:item.created_at})}}$('documentCount').textContent=String(rows.length);const root=$('documentsList');if(!rows.length){root.className='empty';root.textContent='Belum ada dokumen. Koneksi Google Drive diperlukan sebelum file dapat ditambahkan.';return}root.className='table-wrap';const table=document.createElement('table');table.innerHTML='<thead><tr><th>Nama dokumen</th><th>Kategori</th><th>Tanggal dibuat</th></tr></thead>';const tbody=document.createElement('tbody');for(const row of rows){const tr=document.createElement('tr');for(const value of [row.meta.title||'Tanpa nama',row.meta.category||'—',new Date(row.created_at).toLocaleDateString('id-ID')]){const td=document.createElement('td');td.textContent=value;tr.appendChild(td)}tbody.appendChild(tr)}table.appendChild(tbody);root.replaceChildren(table)}
+function lockNow(){vaultKey=null;unlocked=false;if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')} }
+$('themeToggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;localStorage.setItem('ramaspace-doc-theme',next)});
+document.documentElement.dataset.theme=localStorage.getItem('ramaspace-doc-theme')||'dark';
+$('beginSetup').addEventListener('click',()=>{try{const creds=validateSetup();const recoveryKey=base32(randomBytes(24));setupDraft={...creds,recoveryKey};$('recoveryKeyDisplay').textContent=recoveryKey;$('recoveryConfirm').value='';message('setupMessage','');show('recoveryCard')}catch(e){message('setupMessage',e.message)}});
+$('copyRecoveryKey').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(setupDraft.recoveryKey);message('recoveryMessage','Recovery Key disalin. Simpan secara aman dan jangan bagikan.',true)}catch{message('recoveryMessage','Clipboard tidak tersedia. Salin Recovery Key secara manual.')}});
+$('activateVault').addEventListener('click',async()=>{const btn=$('activateVault');if(!setupDraft)return;if(normalizeRecovery($('recoveryConfirm').value)!==normalizeRecovery(setupDraft.recoveryKey)){message('recoveryMessage','Recovery Key belum cocok. Ketik ulang dengan benar.');return}setBusy(btn,true);try{const raw=randomBytes(32);const record=await makeWrappedRecord(raw,setupDraft.password,setupDraft.pin,setupDraft.recoveryKey);const {error}=await supabase.from('documents_vaults').insert({user_id:user.id,...record});raw.fill(0);if(error)throw error;setupDraft=null;vaultRecord=await loadVault();message('recoveryMessage','Vault berhasil dibuat. Silakan buka dengan password dan PIN Documents.',true);show('unlockCard')}catch(e){message('recoveryMessage','Gagal mengaktifkan vault: '+(e.message||'Kesalahan layanan.'))}finally{setBusy(btn,false)}});
+$('unlockVault').addEventListener('click',async()=>{const btn=$('unlockVault');setBusy(btn,true);message('unlockMessage','Memverifikasi kredensial…');try{await unlockWithPassword($('unlockPassword').value,$('unlockPin').value);$('unlockPassword').value='';$('unlockPin').value='';message('unlockMessage','')}catch(e){message('unlockMessage',e.message||'Tidak dapat membuka vault.')}finally{setBusy(btn,false)}});
+$('showRecover').addEventListener('click',()=>show('recoverCard'));
+$('cancelRecover').addEventListener('click',()=>show('unlockCard'));
+$('recoverVault').addEventListener('click',async()=>{const btn=$('recoverVault');setBusy(btn,true);try{const recovery=normalizeRecovery($('recoverKey').value),p=$('newPassword').value,p2=$('newPassword2').value,pin=$('newPin').value,pin2=$('newPin2').value;if(!recovery)throw Error('Masukkan Recovery Key.');if(p.length<12)throw Error('Password baru minimal 12 karakter.');if(p!==p2)throw Error('Konfirmasi password baru belum cocok.');if(!/^\d{6}$/.test(pin)||pin!==pin2)throw Error('PIN baru harus terdiri dari 6 digit dan kedua isian harus cocok.');const recoveryWrappingKey=await deriveAesKey(recovery,unb64(vaultRecord.recovery_salt));const raw=await unwrapRaw(vaultRecord.recovery_wrapped_data_key,vaultRecord.recovery_wrapped_data_key_iv,recoveryWrappingKey);const replacement=await makeWrappedRecord(raw,p,pin,recovery);const {error}=await supabase.from('documents_vaults').update(replacement).eq('user_id',user.id);raw.fill(0);if(error)throw error;vaultRecord=await loadVault();$('recoverKey').value='';$('newPassword').value='';$('newPassword2').value='';$('newPin').value='';$('newPin2').value='';message('recoverMessage','Kredensial berhasil diperbarui. Silakan masuk dengan password dan PIN baru.',true);show('unlockCard')}catch(e){message('recoverMessage','Pemulihan gagal: '+(e.message||'Recovery Key atau data tidak valid.'))}finally{setBusy(btn,false)}});
+$('lockVault').addEventListener('click',lockNow);
+$('refreshDocuments').addEventListener('click',async()=>{try{await loadDocuments()}catch(e){alert('Gagal memuat daftar dokumen: '+e.message)}});
+$('logoutAccount').addEventListener('click',async()=>{lockNow();await supabase.auth.signOut();window.location.replace('/')});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&unlocked)lockNow()});
+window.addEventListener('pagehide',()=>{vaultKey=null;unlocked=false;});
+async function boot(){try{user=await currentUser();if(!user){show('signedOutCard');return}vaultRecord=await loadVault();if(vaultRecord)show('unlockCard');else show('setupCard')}catch(e){show('loadingCard');$('loadingCard').querySelector('p').textContent='Layanan belum dapat dihubungi: '+(e.message||'Coba muat ulang halaman.')}} 
+boot();
+</script>
+</body>
+</html>

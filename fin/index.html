@@ -310,9 +310,20 @@ body.feature-modal-open{overflow:hidden}
  .feature-modal input,.feature-modal select,.feature-modal textarea{min-height:43px!important}
 }
 
+
+/* Finance Space launch splash */
+#financeSplash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#303841;opacity:1;visibility:visible;transition:opacity .48s ease,visibility .48s ease}
+#financeSplash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+#financeSplash .splash-mark{width:min(63vw,438px);aspect-ratio:1;background:#fff;display:grid;place-items:center;box-shadow:0 18px 55px rgba(0,0,0,.12);animation:financeMarkIn .82s cubic-bezier(.2,.8,.2,1) both}
+#financeSplash .splash-wordmark{color:#050505;font-family:'Plus Jakarta Sans',Inter,ui-sans-serif,system-ui,sans-serif;font-weight:800;font-size:clamp(31px,8vw,56px);letter-spacing:-.075em;line-height:.91;text-align:center;transform:translateY(-1px)}
+#financeSplash .splash-wordmark span{display:block}
+#financeSplash .splash-wordmark span+span{margin-left:42px}
+@keyframes financeMarkIn{0%{opacity:0;transform:scale(.84) translateY(14px)}65%{opacity:1;transform:scale(1.025) translateY(0)}100%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#financeSplash,#financeSplash .splash-mark{transition:none!important;animation:none!important}}
+
 </style>
 </head>
-<body><div class="save-toast" id="saveToast" role="status" aria-live="polite"><span class="save-toast-icon">✓</span><span><strong id="saveToastTitle">Berhasil disimpan</strong><small id="saveToastDetail">Perubahan tersimpan dengan aman.</small></span></div><main class="wrap">
+<body><div id="financeSplash" aria-hidden="true"><div class="splash-mark"><div class="splash-wordmark"><span>finance</span><span>space</span></div></div></div><div class="save-toast" id="saveToast" role="status" aria-live="polite"><span class="save-toast-icon">✓</span><span><strong id="saveToastTitle">Berhasil disimpan</strong><small id="saveToastDetail">Perubahan tersimpan dengan aman.</small></span></div><main class="wrap">
 
 <header class="top"><div><div class="eyebrow">Personal finance</div><h1>Finance Dashboard</h1><p class="sub">Catat pemasukan, pengeluaran, saldo aset, dan perkembangan keuangan pribadi.</p></div><div id="cloudBar"><a class="secondary" href="/" aria-label="Kembali ke RamaSpace">Home</a><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" aria-pressed="true">☀</button><span class="pill" id="cloudStatus">Menghubungkan database…</span><button class="secondary" id="signOutBtn" type="button">Keluar</button></div></header>
 
@@ -715,4 +726,17 @@ if ('serviceWorker' in navigator) {
       .catch(error => console.error('Finance service worker registration failed:', error));
   });
 }
-</script></body></html>
+</script>
+<script>
+(() => {
+  const splash = document.getElementById('financeSplash');
+  if (!splash) return;
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const visibleFor = reduced ? 280 : 1450;
+  window.setTimeout(() => {
+    splash.classList.add('is-leaving');
+    window.setTimeout(() => splash.remove(), reduced ? 80 : 520);
+  }, visibleFor);
+})();
+</script>
+</body></html>

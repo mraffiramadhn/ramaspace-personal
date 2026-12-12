@@ -39,6 +39,20 @@ export function initPersonalSecurity(supabase) {
       @media(max-height:700px){#ramaSecurityLayer{padding:10px}#ramaSecurityLayer .rs-security-card{padding:17px 20px}#ramaSecurityLayer .rs-mark{width:38px;height:38px;margin-bottom:10px}#ramaSecurityLayer .rs-dots{margin:14px 0 16px}#ramaSecurityLayer .rs-keypad{gap:6px 14px}#ramaSecurityLayer .rs-key{min-height:43px}#ramaSecurityLayer .rs-actions{margin-top:12px}}
       @media(prefers-reduced-motion:no-preference){#ramaSecurityLayer .rs-security-card{animation:rsCardIn .35s cubic-bezier(.2,.8,.2,1) both}@keyframes rsCardIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}}
     `;
+    style.textContent += `
+      #ramaPreparingLayer{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 24%,#354b55 0%,#202e38 45%,#101820 100%);color:#f1eee8;font-family:inherit;opacity:0;animation:rsPreparingIn .28s ease forwards}
+      #ramaPreparingLayer[hidden]{display:none!important}
+      #ramaPreparingLayer .rs-preparing-card{width:min(100%,340px);padding:34px 26px;border:1px solid rgba(118,171,174,.25);border-radius:28px;background:linear-gradient(155deg,rgba(34,49,59,.96),rgba(17,27,36,.97));box-shadow:0 28px 90px rgba(0,0,0,.42);text-align:center}
+      #ramaPreparingLayer .rs-loader{width:42px;height:42px;margin:0 auto 22px;border:3px solid rgba(145,191,192,.2);border-top-color:#91bfc0;border-radius:50%;animation:rsPreparingSpin .8s linear infinite}
+      #ramaPreparingLayer h2{margin:0 0 8px;font-size:20px;font-weight:800;letter-spacing:-.03em}
+      #ramaPreparingLayer p{margin:0;color:rgba(241,238,232,.65);font-size:12px;line-height:1.7}
+      #ramaPreparingLayer .rs-progress{height:3px;margin:22px 4px 0;overflow:hidden;border-radius:9px;background:rgba(145,191,192,.15)}
+      #ramaPreparingLayer .rs-progress:after{content:"";display:block;width:42%;height:100%;border-radius:9px;background:#76ABAE;animation:rsPreparingProgress 1s ease-in-out infinite}
+      @keyframes rsPreparingSpin{to{transform:rotate(360deg)}}
+      @keyframes rsPreparingIn{to{opacity:1}}
+      @keyframes rsPreparingProgress{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+      @media(prefers-reduced-motion:reduce){#ramaPreparingLayer,#ramaPreparingLayer .rs-loader,#ramaPreparingLayer .rs-progress:after{animation:none}#ramaPreparingLayer{opacity:1}}
+    `;
     document.head.appendChild(style);
     const layer = document.createElement("section");
     layer.id = "ramaSecurityLayer";
@@ -71,6 +85,22 @@ export function initPersonalSecurity(supabase) {
       <div class="rs-foot">Dilindungi oleh RamaSpace Personal Security</div>
     </div>`;
     document.body.appendChild(layer);
+    const preparingLayer = document.createElement("section");
+    preparingLayer.id = "ramaPreparingLayer";
+    preparingLayer.hidden = true;
+    preparingLayer.setAttribute("role", "status");
+    preparingLayer.setAttribute("aria-live", "polite");
+    preparingLayer.innerHTML = `<div class="rs-preparing-card">
+      <div class="rs-loader" aria-hidden="true"></div>
+      <h2>Menyiapkan ruang pribadi</h2>
+      <p>Verifikasi berhasil. Sedang menyiapkan Finance Space...</p>
+      <div class="rs-progress" aria-hidden="true"></div>
+    </div>`;
+    document.body.appendChild(preparingLayer);
+    const waitForPageReady = () => new Promise(resolve => {
+      preparingLayer.hidden = false;
+      window.setTimeout(resolve, 1050);
+    });
     const $ = id => layer.querySelector("#" + id);
     const primary = $("rsPasskey"), register = $("rsRegisterPasskey");
     const keypad = $("rsKeypad"), dots = [...$("rsPinDots").children];
@@ -235,7 +265,9 @@ export function initPersonalSecurity(supabase) {
         await pinRequest("verify", pin);
         message("");
         setActivity();
+        await waitForPageReady();
         setLocked(false);
+        preparingLayer.hidden = true;
       });
     }
     keypad.addEventListener("click", event => {
@@ -268,7 +300,11 @@ export function initPersonalSecurity(supabase) {
         await supabase.auth.signOut();
         throw new Error("Passkey tersebut terhubung ke akun yang berbeda. Masuk kembali dengan akun RamaSpace.");
       }
-      setActivity(); setLocked(false); message("");
+      setActivity();
+      await waitForPageReady();
+      setLocked(false);
+      preparingLayer.hidden = true;
+      message("");
     });
     register.onclick = async () => run(async () => {
       if (!supabase.auth.registerPasskey) throw new Error("Passkey belum tersedia. Perbarui browser atau coba perangkat lain.");

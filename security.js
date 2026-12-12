@@ -331,11 +331,11 @@ export function initPersonalSecurity(supabase) {
     });
     primary.onclick = async () => run(async () => {
       if (!supabase.auth.signInWithPasskey) throw new Error("Passkey belum tersedia di browser ini.");
-      // Start WebAuthn directly from the user's click. Awaiting Turnstile first
-      // can consume the browser's transient user activation and prevent the
-      // native passkey prompt from opening. Supabase's passkey API does not
-      // document captchaToken as a sign-in option.
-      const { data, error } = await supabase.auth.signInWithPasskey();
+      // Supabase requires the Turnstile token in options.captchaToken
+      // when CAPTCHA protection is enabled for Auth passkey sign-in.
+      const captchaToken = await preparePasskeyCaptcha();
+      if (!captchaToken) throw new Error("Verifikasi keamanan belum berhasil. Silakan coba lagi.");
+      const { data, error } = await supabase.auth.signInWithPasskey({ options: { captchaToken } });
       if (error) throw error;
       if (data?.user?.id !== user.id) {
         await supabase.auth.signOut();

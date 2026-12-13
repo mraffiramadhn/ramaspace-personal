@@ -117,6 +117,13 @@ body.card-wallet-modal-open{overflow:hidden}
 @keyframes documentsSplashSweep{0%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
 @media(prefers-reduced-motion:reduce){#documentsSplash,#documentsSplash:before,#documentsSplash:after,#documentsSplash *{transition:none!important;animation:none!important}#documentsSplash .splash-kicker,#documentsSplash .splash-title,#documentsSplash .splash-caption{opacity:1;transform:none}}
 
+
+/* Universal encrypted document viewer */
+.document-viewer-modal[hidden]{display:none!important}.document-viewer-modal{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;padding:clamp(8px,2vw,22px)}
+.document-viewer-backdrop{position:absolute;inset:0;background:rgba(5,10,18,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.document-viewer-dialog{position:relative;z-index:1;width:min(100%,1040px);height:min(92dvh,900px);display:flex;flex-direction:column;overflow:hidden;border:1px solid color-mix(in srgb,var(--cyan) 32%,var(--line));border-radius:23px;background:var(--bg);color:var(--text);box-shadow:0 32px 100px rgba(0,0,0,.48)}
+.document-viewer-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px;border-bottom:1px solid color-mix(in srgb,var(--cyan) 24%,var(--line))}.document-viewer-header h2{margin:3px 0 0;font-size:17px;overflow-wrap:anywhere}.document-viewer-actions{display:flex;gap:7px;flex-wrap:wrap}.document-viewer-preview{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:auto;padding:12px;background:color-mix(in srgb,var(--bg) 88%,#000)}.document-viewer-preview iframe{width:100%;height:100%;min-height:300px;border:0;border-radius:10px;background:white}.document-viewer-preview img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;background:white}.document-viewer-preview pre{width:100%;height:100%;overflow:auto;margin:0;padding:18px;border-radius:12px;background:var(--panel);color:var(--card-text);white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 ui-monospace,monospace}.document-viewer-note{max-width:520px;padding:24px;text-align:center;border:1px solid var(--line);border-radius:17px;background:var(--panel);color:var(--card-text)}.document-viewer-note strong{display:block;margin-bottom:7px;font-size:15px}.document-viewer-note p{font-size:12px;opacity:.72;line-height:1.7}
+@media(max-width:600px){.document-viewer-modal{padding:6px}.document-viewer-dialog{height:95dvh;border-radius:17px}.document-viewer-header{align-items:flex-start;padding:12px}.document-viewer-header h2{font-size:14px}.document-viewer-preview{padding:7px}}
 </style>
 </head>
 <body><div id="documentsSplash" aria-hidden="true"><div class="splash-scene"><div class="splash-orbit"></div><div class="splash-kicker">PRIVATE DOCUMENTS</div><div class="splash-title">Your documents,<br>securely in one place.</div><div class="splash-rule"></div><div class="splash-caption">Your private document space</div></div></div>
@@ -247,6 +254,13 @@ body.card-wallet-modal-open{overflow:hidden}
       </div>
     </div>
   </div>
+  <div class="document-viewer-modal" id="documentViewerModal" hidden>
+    <div class="document-viewer-backdrop" data-close-document-viewer></div>
+    <section class="document-viewer-dialog" role="dialog" aria-modal="true" aria-labelledby="documentViewerTitle" tabindex="-1">
+      <header class="document-viewer-header"><div style="min-width:0"><div class="eyebrow">SECURE DOCUMENT VIEWER</div><h2 id="documentViewerTitle">Dokumen</h2></div><div class="document-viewer-actions"><button type="button" class="secondary" id="documentViewerDownload">Unduh</button><button type="button" class="secondary wallet-modal-close" id="closeDocumentViewer" aria-label="Tutup dokumen">✕</button></div></header>
+      <div class="document-viewer-preview" id="documentViewerPreview"><div class="document-viewer-note"><strong>Menyiapkan dokumen…</strong><p>Konten akan didekripsi secara lokal setelah verifikasi PIN.</p></div></div>
+    </section>
+  </div>
   <button class="wallet-launcher" id="openCardWalletModal" type="button">
     <span class="wallet-launcher-icon" aria-hidden="true">▣</span>
     <span class="wallet-launcher-copy"><strong>Card Wallet</strong><small>Kartu pembayaran & identitas tersimpan aman</small></span>
@@ -367,11 +381,13 @@ async function loadDocuments(){
       open.addEventListener('click',()=>openArchivedIdentityCard(row.card_id).catch(e=>alert('Kartu gagal dibuka: '+(e.message||'Kesalahan tidak diketahui.'))));
       actionCell.append(open);
     }else{
-      const download=document.createElement('button');download.className='secondary';download.type='button';download.textContent='Unduh';
+      const open=document.createElement('button');open.className='secondary';open.type='button';open.textContent='Buka dokumen';
+      open.addEventListener('click',()=>openArchivedDocument(row).catch(e=>alert('Dokumen gagal dibuka: '+(e.message||'Kesalahan tidak diketahui.'))));
+      const download=document.createElement('button');download.className='secondary';download.type='button';download.textContent='Unduh';download.style.marginLeft='6px';
       download.addEventListener('click',()=>downloadDocument(row.id,row.meta));
       const remove=document.createElement('button');remove.className='secondary';remove.type='button';remove.textContent='Hapus';remove.style.marginLeft='6px';
       remove.addEventListener('click',()=>deleteDocument(row.id));
-      actionCell.append(download,remove);
+      actionCell.append(open,download,remove);
     }
     tr.append(actionCell);tbody.appendChild(tr);
   }
@@ -607,6 +623,46 @@ function updateCardFields(){
   updateCardTypePicker();
 }
 
+let documentViewerObjectUrl=null,documentViewerBlob=null,documentViewerFileName='dokumen';
+function closeDocumentViewer(){
+  const modal=$('documentViewerModal');if(!modal||modal.hidden)return;
+  modal.hidden=true;document.body.classList.remove('card-wallet-modal-open');
+  if(documentViewerObjectUrl){URL.revokeObjectURL(documentViewerObjectUrl);documentViewerObjectUrl=null}
+  documentViewerBlob=null;documentViewerFileName='dokumen';$('documentViewerPreview').replaceChildren();
+  $('openDocumentArchiveModal').focus();
+}
+function downloadViewerBlob(){
+  if(!documentViewerBlob)return;
+  const url=URL.createObjectURL(documentViewerBlob),anchor=document.createElement('a');
+  anchor.href=url;anchor.download=documentViewerFileName;document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+async function openArchivedDocument(row){
+  if(!unlocked||!vaultKey||!cardPinKey)throw Error('Buka Documents Vault terlebih dahulu.');
+  const pin=await requestCardPin('membuka dokumen');if(pin===null)return;
+  const data=await googleAction('download',{item_id:row.id});
+  const packed=unb64(data.encrypted_blob);if(packed.length<29)throw Error('Data file tidak valid.');
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.slice(0,12)},vaultKey,packed.slice(12));
+  const meta=row.meta||{},mime=meta.mime_type||'application/octet-stream';
+  documentViewerBlob=new Blob([plain],{type:mime});
+  documentViewerFileName=String(meta.original_name||meta.title||'dokumen').replace(/[\\/:*?\"<>|]/g,'_');
+  if(documentViewerObjectUrl)URL.revokeObjectURL(documentViewerObjectUrl);
+  documentViewerObjectUrl=URL.createObjectURL(documentViewerBlob);
+  $('documentViewerTitle').textContent=meta.title||documentViewerFileName;
+  const preview=$('documentViewerPreview');preview.replaceChildren();
+  if(mime==='application/pdf'||/\\.pdf$/i.test(documentViewerFileName)){
+    const frame=document.createElement('iframe');frame.src=documentViewerObjectUrl;frame.title='Pratinjau '+(meta.title||'dokumen PDF');preview.appendChild(frame);
+  }else if(mime.startsWith('image/')){
+    const img=document.createElement('img');img.src=documentViewerObjectUrl;img.alt='Pratinjau '+(meta.title||'dokumen');preview.appendChild(img);
+  }else if(mime.startsWith('text/')||/\\.(txt|csv)$/i.test(documentViewerFileName)){
+    const pre=document.createElement('pre');pre.textContent=await documentViewerBlob.text();preview.appendChild(pre);
+  }else{
+    const note=document.createElement('div');note.className='document-viewer-note';
+    const heading=document.createElement('strong');heading.textContent='Pratinjau belum tersedia untuk format ini';
+    const description=document.createElement('p');description.textContent='File tetap berhasil didekripsi di perangkat. Gunakan tombol Unduh untuk membukanya dengan aplikasi yang mendukung format '+(mime||'file ini')+'.';
+    note.append(heading,description);preview.appendChild(note);
+  }
+  const modal=$('documentViewerModal');modal.hidden=false;document.body.classList.add('card-wallet-modal-open');$('closeDocumentViewer').focus();
+}
 async function downloadDocument(itemId,meta){
   try{
     const data=await googleAction('download',{item_id:itemId});

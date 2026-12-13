@@ -738,7 +738,10 @@ function showCardWalletModal(){if(!unlocked){message('cardMessage','Buka Documen
 $('openCardWalletModal').addEventListener('click',showCardWalletModal);
 $('closeCardWalletModal').addEventListener('click',closeCardWalletModal);
 document.querySelectorAll('[data-close-card-wallet]').forEach(el=>el.addEventListener('click',closeCardWalletModal));
-document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!$('cardPinModal').hidden)closeCardPinEntry();else if(!$('addDocumentModal').hidden)closeAddDocumentModal();else if(!$('documentArchiveModal').hidden)closeDocumentArchiveModal();else if(!$('cardWalletModal').hidden)closeCardWalletModal()}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!$('cardPinModal').hidden)closeCardPinEntry();else if(!$('documentViewerModal').hidden)closeDocumentViewer();else if(!$('addDocumentModal').hidden)closeAddDocumentModal();else if(!$('documentArchiveModal').hidden)closeDocumentArchiveModal();else if(!$('cardWalletModal').hidden)closeCardWalletModal()}});
+$('closeDocumentViewer').addEventListener('click',closeDocumentViewer);
+document.querySelectorAll('[data-close-document-viewer]').forEach(el=>el.addEventListener('click',closeDocumentViewer));
+$('documentViewerDownload').addEventListener('click',downloadViewerBlob);
 
 function closeAddDocumentModal(){const modal=$('addDocumentModal');if(!modal||modal.hidden)return;modal.hidden=true;document.body.classList.remove('card-wallet-modal-open');$('openAddDocumentModal').focus()}
 function showAddDocumentModal(){if(!unlocked){message('uploadMessage','Buka Documents Vault terlebih dahulu.');return}const modal=$('addDocumentModal');modal.hidden=false;document.body.classList.add('card-wallet-modal-open');$('closeAddDocumentModal').focus()}

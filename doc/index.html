@@ -124,6 +124,9 @@ body.card-wallet-modal-open{overflow:hidden}
 .document-viewer-dialog{position:relative;z-index:1;width:min(100%,1040px);height:min(92dvh,900px);display:flex;flex-direction:column;overflow:hidden;border:1px solid color-mix(in srgb,var(--cyan) 32%,var(--line));border-radius:23px;background:var(--bg);color:var(--text);box-shadow:0 32px 100px rgba(0,0,0,.48)}
 .document-viewer-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px;border-bottom:1px solid color-mix(in srgb,var(--cyan) 24%,var(--line))}.document-viewer-header h2{margin:3px 0 0;font-size:17px;overflow-wrap:anywhere}.document-viewer-actions{display:flex;gap:7px;flex-wrap:wrap}.document-viewer-preview{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:auto;padding:12px;background:color-mix(in srgb,var(--bg) 88%,#000)}.document-viewer-preview iframe{width:100%;height:100%;min-height:300px;border:0;border-radius:10px;background:white}.document-viewer-preview img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;background:white}.document-viewer-preview pre{width:100%;height:100%;overflow:auto;margin:0;padding:18px;border-radius:12px;background:var(--panel);color:var(--card-text);white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 ui-monospace,monospace}.document-viewer-note{max-width:520px;padding:24px;text-align:center;border:1px solid var(--line);border-radius:17px;background:var(--panel);color:var(--card-text)}.document-viewer-note strong{display:block;margin-bottom:7px;font-size:15px}.document-viewer-note p{font-size:12px;opacity:.72;line-height:1.7}
 @media(max-width:600px){.document-viewer-modal{padding:6px}.document-viewer-dialog{height:95dvh;border-radius:17px}.document-viewer-header{align-items:flex-start;padding:12px}.document-viewer-header h2{font-size:14px}.document-viewer-preview{padding:7px}}
+
+/* Document identity card layout */
+.document-viewer-content{width:min(100%,760px);display:flex;flex-direction:column;gap:14px;margin:auto}.document-info-card{width:100%;padding:clamp(16px,3vw,24px);border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--card-text);box-shadow:0 16px 42px rgba(0,0,0,.18)}.document-info-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:15px;border-bottom:1px solid var(--line)}.document-info-top h3{font-size:clamp(18px,3vw,23px);margin:4px 0 0;overflow-wrap:anywhere}.document-info-category{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:999px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}.document-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.document-info-row{padding:13px 0;border-bottom:1px solid var(--line);min-width:0}.document-info-row.full{grid-column:1/-1}.document-info-row span{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.58;margin-bottom:5px}.document-info-row strong{display:block;font-size:13px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}.document-file-preview{width:100%;min-height:100px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}.document-preview-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.62;margin:2px 2px 10px}.document-file-preview iframe{height:min(62vh,620px)}.document-file-preview img{max-height:min(62vh,620px);margin:auto}.document-file-preview pre{min-height:180px;max-height:60vh}@media(max-width:560px){.document-info-grid{grid-template-columns:1fr}.document-info-row.full{grid-column:auto}.document-info-card{border-radius:16px}}
 </style>
 </head>
 <body><div id="documentsSplash" aria-hidden="true"><div class="splash-scene"><div class="splash-orbit"></div><div class="splash-kicker">PRIVATE DOCUMENTS</div><div class="splash-title">Your documents,<br>securely in one place.</div><div class="splash-rule"></div><div class="splash-caption">Your private document space</div></div></div>
@@ -212,9 +215,10 @@ body.card-wallet-modal-open{overflow:hidden}
       <div class="field"><label for="documentTitle">Nama dokumen</label><input id="documentTitle" type="text" maxlength="120" placeholder="Contoh: Kartu Keluarga"></div>
       <div class="field"><label for="documentCategory">Kategori</label><input id="documentCategory" type="text" maxlength="60" placeholder="Identitas, pendidikan, sertifikat…"></div>
       <div class="field"><label for="documentNumber">Nomor dokumen</label><input id="documentNumber" type="text" maxlength="100" placeholder="Opsional"></div>
+      <div class="field"><label for="documentOwner">Nama pemilik dokumen</label><input id="documentOwner" type="text" maxlength="120" placeholder="Nama sesuai dokumen"></div>
       <div class="field"><label for="documentIssueDate">Tanggal diterbitkan</label><input id="documentIssueDate" type="date"></div>
       <div class="field"><label for="documentExpiryDate">Tanggal kedaluwarsa</label><input id="documentExpiryDate" type="date"></div>
-      <div class="field full"><label for="documentNotes">Catatan</label><input id="documentNotes" type="text" maxlength="500" placeholder="Opsional"></div>
+      <div class="field full"><label for="documentNotes">Keterangan</label><input id="documentNotes" type="text" maxlength="500" placeholder="Opsional"></div>
     </div>
     <div class="actions"><button class="primary" id="addDocument" type="button">Enkripsi & Simpan</button></div>
     <p id="uploadMessage" class="message" role="status"></p>
@@ -694,7 +698,7 @@ async function saveDocument(){
     const fileCipher=await crypto.subtle.encrypt({name:'AES-GCM',iv:fileIv},vaultKey,await file.arrayBuffer());
     const packed=new Uint8Array(12+fileCipher.byteLength);packed.set(fileIv);packed.set(new Uint8Array(fileCipher),12);
     const metadata={
-      title,category,document_number:$('documentNumber').value.trim(),
+      title,category,document_number:$('documentNumber').value.trim(),owner_name:$('documentOwner').value.trim(),
       issue_date:$('documentIssueDate').value||null,
       expiry_date:$('documentExpiryDate').value||null,
       notes:$('documentNotes').value.trim(),
@@ -708,7 +712,7 @@ async function saveDocument(){
       encrypted_metadata:b64(new Uint8Array(metadataCipher)),
       encrypted_metadata_iv:b64(metadataIv)
     });
-    ['documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');
+    ['documentFile','documentTitle','documentCategory','documentNumber','documentOwner','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');
     await loadDocuments();message('uploadMessage','Dokumen berhasil dienkripsi dan disimpan.',true);
   }catch(e){message('uploadMessage',e.message||'Dokumen gagal disimpan.')}
   finally{setBusy(btn,false)}

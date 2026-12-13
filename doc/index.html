@@ -649,11 +649,11 @@ async function openArchivedDocument(row){
   documentViewerObjectUrl=URL.createObjectURL(documentViewerBlob);
   $('documentViewerTitle').textContent=meta.title||documentViewerFileName;
   const preview=$('documentViewerPreview');preview.replaceChildren();
-  if(mime==='application/pdf'||/\\.pdf$/i.test(documentViewerFileName)){
+  if(mime==='application/pdf'||/\.pdf$/i.test(documentViewerFileName)){
     const frame=document.createElement('iframe');frame.src=documentViewerObjectUrl;frame.title='Pratinjau '+(meta.title||'dokumen PDF');preview.appendChild(frame);
   }else if(mime.startsWith('image/')){
     const img=document.createElement('img');img.src=documentViewerObjectUrl;img.alt='Pratinjau '+(meta.title||'dokumen');preview.appendChild(img);
-  }else if(mime.startsWith('text/')||/\\.(txt|csv)$/i.test(documentViewerFileName)){
+  }else if(mime.startsWith('text/')||/\.(txt|csv)$/i.test(documentViewerFileName)){
     const pre=document.createElement('pre');pre.textContent=await documentViewerBlob.text();preview.appendChild(pre);
   }else{
     const note=document.createElement('div');note.className='document-viewer-note';
@@ -713,7 +713,7 @@ async function saveDocument(){
   }catch(e){message('uploadMessage',e.message||'Dokumen gagal disimpan.')}
   finally{setBusy(btn,false)}
 }
-function lockNow(){closeCardPinEntry();closeAddDocumentModal();closeDocumentArchiveModal();closeCardWalletModal();vaultKey=null;unlocked=false;cardPinKey=null;expireCardAccess();['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
+function lockNow(){closeCardPinEntry();closeDocumentViewer();closeAddDocumentModal();closeDocumentArchiveModal();closeCardWalletModal();vaultKey=null;unlocked=false;cardPinKey=null;expireCardAccess();['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
 $('themeToggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;localStorage.setItem('ramaspace-doc-theme',next)});
 document.documentElement.dataset.theme=localStorage.getItem('ramaspace-doc-theme')||'dark';
 $('beginSetup').addEventListener('click',()=>{try{const creds=validateSetup();const recoveryKey=base32(randomBytes(24));setupDraft={...creds,recoveryKey};$('recoveryKeyDisplay').textContent=recoveryKey;$('recoveryConfirm').value='';message('setupMessage','');show('recoveryCard')}catch(e){message('setupMessage',e.message)}});

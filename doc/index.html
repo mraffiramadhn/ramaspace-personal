@@ -653,18 +653,33 @@ async function openArchivedDocument(row){
   documentViewerObjectUrl=URL.createObjectURL(documentViewerBlob);
   $('documentViewerTitle').textContent=meta.title||documentViewerFileName;
   const preview=$('documentViewerPreview');preview.replaceChildren();
-  if(mime==='application/pdf'||/\.pdf$/i.test(documentViewerFileName)){
-    const frame=document.createElement('iframe');frame.src=documentViewerObjectUrl;frame.title='Pratinjau '+(meta.title||'dokumen PDF');preview.appendChild(frame);
+  const content=document.createElement('div');content.className='document-viewer-content';
+  const info=document.createElement('article');info.className='document-info-card';
+  const top=document.createElement('div');top.className='document-info-top';const titleWrap=document.createElement('div');
+  const eyebrow=document.createElement('div');eyebrow.className='eyebrow';eyebrow.textContent='RAMASPACE · DOCUMENT IDENTITY';
+  const heading=document.createElement('h3');heading.textContent=meta.title||documentViewerFileName;titleWrap.append(eyebrow,heading);
+  const category=document.createElement('span');category.className='document-info-category';category.textContent=meta.category||'Dokumen';top.append(titleWrap,category);info.appendChild(top);
+  const grid=document.createElement('div');grid.className='document-info-grid';
+  const addInfo=(label,value,full=false)=>{const item=document.createElement('div');item.className='document-info-row'+(full?' full':'');const caption=document.createElement('span');caption.textContent=label;const val=document.createElement('strong');val.textContent=value||'—';item.append(caption,val);grid.appendChild(item)};
+  addInfo('Nomor dokumen',meta.document_number||meta.documentNumber);
+  addInfo('Nama pemilik dokumen',meta.owner_name||meta.document_owner||meta.holder);
+  addInfo('Tanggal diterbitkan',meta.issue_date);addInfo('Tanggal kedaluwarsa',meta.expiry_date);
+  addInfo('Keterangan',meta.notes||meta.description,true);info.appendChild(grid);content.appendChild(info);
+  const filePreview=document.createElement('section');filePreview.className='document-file-preview';
+  const previewLabel=document.createElement('div');previewLabel.className='document-preview-label';previewLabel.textContent='Pratinjau berkas';filePreview.appendChild(previewLabel);
+  if(mime==='application/pdf'||/\\.pdf$/i.test(documentViewerFileName)){
+    const frame=document.createElement('iframe');frame.src=documentViewerObjectUrl;frame.title='Pratinjau '+(meta.title||'dokumen PDF');filePreview.appendChild(frame);
   }else if(mime.startsWith('image/')){
-    const img=document.createElement('img');img.src=documentViewerObjectUrl;img.alt='Pratinjau '+(meta.title||'dokumen');preview.appendChild(img);
-  }else if(mime.startsWith('text/')||/\.(txt|csv)$/i.test(documentViewerFileName)){
-    const pre=document.createElement('pre');pre.textContent=await documentViewerBlob.text();preview.appendChild(pre);
+    const img=document.createElement('img');img.src=documentViewerObjectUrl;img.alt='Pratinjau '+(meta.title||'dokumen');filePreview.appendChild(img);
+  }else if(mime.startsWith('text/')||/\\.(txt|csv)$/i.test(documentViewerFileName)){
+    const pre=document.createElement('pre');pre.textContent=await documentViewerBlob.text();filePreview.appendChild(pre);
   }else{
     const note=document.createElement('div');note.className='document-viewer-note';
-    const heading=document.createElement('strong');heading.textContent='Pratinjau belum tersedia untuk format ini';
-    const description=document.createElement('p');description.textContent='File tetap berhasil didekripsi di perangkat. Gunakan tombol Unduh untuk membukanya dengan aplikasi yang mendukung format '+(mime||'file ini')+'.';
-    note.append(heading,description);preview.appendChild(note);
+    const noteHeading=document.createElement('strong');noteHeading.textContent='Pratinjau belum tersedia untuk format ini';
+    const description=document.createElement('p');description.textContent='Berkas sudah didekripsi secara lokal. Gunakan tombol Unduh untuk membukanya dengan aplikasi yang mendukung format '+mime+'.';
+    note.append(noteHeading,description);filePreview.appendChild(note);
   }
+  content.appendChild(filePreview);preview.appendChild(content);
   const modal=$('documentViewerModal');modal.hidden=false;document.body.classList.add('card-wallet-modal-open');$('closeDocumentViewer').focus();
 }
 async function downloadDocument(itemId,meta){
@@ -717,7 +732,7 @@ async function saveDocument(){
   }catch(e){message('uploadMessage',e.message||'Dokumen gagal disimpan.')}
   finally{setBusy(btn,false)}
 }
-function lockNow(){closeCardPinEntry();closeDocumentViewer();closeAddDocumentModal();closeDocumentArchiveModal();closeCardWalletModal();vaultKey=null;unlocked=false;cardPinKey=null;expireCardAccess();['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
+function lockNow(){closeCardPinEntry();closeDocumentViewer();closeAddDocumentModal();closeDocumentArchiveModal();closeCardWalletModal();vaultKey=null;unlocked=false;cardPinKey=null;expireCardAccess();['unlockPassword','unlockPin','recoverKey','newPassword','newPassword2','newPin','newPin2','documentFile','documentTitle','documentCategory','documentNumber','documentOwner','documentIssueDate','documentExpiryDate','documentNotes'].forEach(id=>$(id).value='');if(user&&vaultRecord){show('unlockCard');message('unlockMessage','Vault dikunci. Masukkan password dan PIN untuk membuka kembali.')}}
 $('themeToggle').addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;localStorage.setItem('ramaspace-doc-theme',next)});
 document.documentElement.dataset.theme=localStorage.getItem('ramaspace-doc-theme')||'dark';
 $('beginSetup').addEventListener('click',()=>{try{const creds=validateSetup();const recoveryKey=base32(randomBytes(24));setupDraft={...creds,recoveryKey};$('recoveryKeyDisplay').textContent=recoveryKey;$('recoveryConfirm').value='';message('setupMessage','');show('recoveryCard')}catch(e){message('setupMessage',e.message)}});

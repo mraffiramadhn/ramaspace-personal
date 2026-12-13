@@ -627,8 +627,9 @@ function updateCardFields(){
   updateCardTypePicker();
 }
 
-let documentViewerObjectUrl=null,documentViewerBlob=null,documentViewerFileName='dokumen';
+let documentViewerObjectUrl=null,documentViewerBlob=null,documentViewerFileName='dokumen',documentViewerAutoCloseTimer=null;
 function closeDocumentViewer(){
+  if(documentViewerAutoCloseTimer){clearTimeout(documentViewerAutoCloseTimer);documentViewerAutoCloseTimer=null}
   const modal=$('documentViewerModal');if(!modal||modal.hidden)return;
   modal.hidden=true;document.body.classList.remove('card-wallet-modal-open');
   if(documentViewerObjectUrl){URL.revokeObjectURL(documentViewerObjectUrl);documentViewerObjectUrl=null}
@@ -681,6 +682,8 @@ async function openArchivedDocument(row){
   }
   content.appendChild(filePreview);preview.appendChild(content);
   const modal=$('documentViewerModal');modal.hidden=false;document.body.classList.add('card-wallet-modal-open');$('closeDocumentViewer').focus();
+  if(documentViewerAutoCloseTimer)clearTimeout(documentViewerAutoCloseTimer);
+  documentViewerAutoCloseTimer=setTimeout(()=>{documentViewerAutoCloseTimer=null;closeDocumentViewer()},20000);
 }
 async function downloadDocument(itemId,meta){
   try{

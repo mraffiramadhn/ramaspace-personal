@@ -261,7 +261,7 @@ body.card-wallet-modal-open{overflow:hidden}
   <div class="document-viewer-modal" id="documentViewerModal" hidden>
     <div class="document-viewer-backdrop" data-close-document-viewer></div>
     <section class="document-viewer-dialog" role="dialog" aria-modal="true" aria-labelledby="documentViewerTitle" tabindex="-1">
-      <header class="document-viewer-header"><div style="min-width:0"><div class="eyebrow">SECURE DOCUMENT VIEWER</div><h2 id="documentViewerTitle">Dokumen</h2></div><div class="document-viewer-actions"><button type="button" class="secondary" id="documentViewerDownload">Unduh</button><button type="button" class="secondary wallet-modal-close" id="closeDocumentViewer" aria-label="Tutup dokumen">✕</button></div></header>
+      <header class="document-viewer-header"><div style="min-width:0"><div class="eyebrow">SECURE DOCUMENT VIEWER</div><h2 id="documentViewerTitle">Dokumen</h2></div><div class="document-viewer-actions"><span id="documentViewerCountdown" class="eyebrow" aria-live="off" style="white-space:nowrap">Menutup dalam 20 dtk</span><button type="button" class="secondary" id="documentViewerDownload">Unduh</button><button type="button" class="secondary wallet-modal-close" id="closeDocumentViewer" aria-label="Tutup dokumen">✕</button></div></header>
       <div class="document-viewer-preview" id="documentViewerPreview"><div class="document-viewer-note"><strong>Menyiapkan dokumen…</strong><p>Konten akan didekripsi secara lokal setelah verifikasi PIN.</p></div></div>
     </section>
   </div>
@@ -629,7 +629,7 @@ function updateCardFields(){
 
 let documentViewerObjectUrl=null,documentViewerBlob=null,documentViewerFileName='dokumen',documentViewerAutoCloseTimer=null;
 function closeDocumentViewer(){
-  if(documentViewerAutoCloseTimer){clearTimeout(documentViewerAutoCloseTimer);documentViewerAutoCloseTimer=null}
+  if(documentViewerAutoCloseTimer){clearInterval(documentViewerAutoCloseTimer);documentViewerAutoCloseTimer=null}
   const modal=$('documentViewerModal');if(!modal||modal.hidden)return;
   modal.hidden=true;document.body.classList.remove('card-wallet-modal-open');
   if(documentViewerObjectUrl){URL.revokeObjectURL(documentViewerObjectUrl);documentViewerObjectUrl=null}
@@ -682,8 +682,9 @@ async function openArchivedDocument(row){
   }
   content.appendChild(filePreview);preview.appendChild(content);
   const modal=$('documentViewerModal');modal.hidden=false;document.body.classList.add('card-wallet-modal-open');$('closeDocumentViewer').focus();
-  if(documentViewerAutoCloseTimer)clearTimeout(documentViewerAutoCloseTimer);
-  documentViewerAutoCloseTimer=setTimeout(()=>{documentViewerAutoCloseTimer=null;closeDocumentViewer()},20000);
+  if(documentViewerAutoCloseTimer)clearInterval(documentViewerAutoCloseTimer);
+  let secondsLeft=20;const countdown=$('documentViewerCountdown');countdown.textContent='Menutup dalam '+secondsLeft+' dtk';
+  documentViewerAutoCloseTimer=setInterval(()=>{secondsLeft--;if(countdown)countdown.textContent='Menutup dalam '+secondsLeft+' dtk';if(secondsLeft<=0)closeDocumentViewer()},1000);
 }
 async function downloadDocument(itemId,meta){
   try{

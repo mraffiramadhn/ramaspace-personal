@@ -456,6 +456,7 @@ function openValuePicker(select,trigger){
  requestAnimationFrame(()=>{namePickerBackdrop.classList.add('is-open');const selected=namePickerOptions.querySelector('[aria-pressed="true"]');(selected||namePickerOptions.querySelector('button'))?.focus()});
 }
 function closeNamePicker(){
+ pendingReimbursePayoutId=null;
  namePickerBackdrop.classList.remove('is-open');namePickerBackdrop.setAttribute('aria-hidden','true');
  setTimeout(()=>{namePickerBackdrop.hidden=true},190);
  if(previousNameTrigger)previousNameTrigger.focus();

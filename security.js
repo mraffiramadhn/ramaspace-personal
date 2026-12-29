@@ -2,11 +2,10 @@ const LOCK_KEY = "ramaspace-personal-locked";
 const ACTIVITY_KEY = "ramaspace-personal-last-activity";
 const LOCK_AFTER = 60 * 1000;
 
-export function initPersonalSecurity(supabase) {
+export function initPersonalSecurity(supabase, authenticatedUser = null) {
   if (window.__ramaPersonalSecurityReady) return window.__ramaPersonalSecurityReady;
   window.__ramaPersonalSecurityReady = (async () => {
-    const userResult = await supabase.auth.getUser();
-    const user = userResult.data?.user;
+    const user = authenticatedUser || (await supabase.auth.getUser()).data?.user;
     if (!user) {
       await supabase.auth.signOut();
       window.location.replace("/");
@@ -189,7 +188,20 @@ export function initPersonalSecurity(supabase) {
     }
 
     async function pinRequest(action, pin) {
-      const { data, error } = await supabase.functions.invoke("personal-pin-security", { body: { action, ...(pin ? { pin } : {}) } });
+      let timeoutId;
+      const timeout = new Promise((_, reject) => {
+        timeoutId = window.setTimeout(() => reject(new Error("Layanan keamanan terlalu lama merespons. Periksa koneksi lalu coba lagi.")), 12000);
+      });
+      let result;
+      try {
+        result = await Promise.race([
+          supabase.functions.invoke("personal-pin-security", { body: { action, ...(pin ? { pin } : {}) } }),
+          timeout
+        ]);
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+      const { data, error } = result;
       if (error) {
         const status = error.context?.status;
         if (status === 401) {

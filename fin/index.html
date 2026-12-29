@@ -592,6 +592,7 @@ async function enterApp(user){
   try{
    await load();
    window.__financeBootComplete=true;
+   window.clearTimeout(window.__financeBootWatchdog);
    document.getElementById('cloudStatus').textContent='Tersimpan di Supabase';
    clearFinanceBootFallback();
    dismissFinanceSplash();
@@ -867,6 +868,7 @@ function dismissFinanceSplash(){
 function showFinanceBootFallback(title,detail){
  const layer=document.getElementById('financeBootFallback');
  if(!layer)return;
+ window.clearTimeout(window.__financeBootWatchdog);
  document.getElementById('financeBootTitle').textContent=title||'Finance belum siap';
  document.getElementById('financeBootDetail').textContent=detail||'Periksa koneksi lalu coba lagi.';
  layer.hidden=false;
@@ -883,10 +885,9 @@ document.getElementById('financeBootRetry')?.addEventListener('click',()=>{
  window.location.reload();
 });
 window.__financeBootWatchdog=window.setTimeout(()=>{
- if(!window.__financeBootComplete&&!document.getElementById('financeBootFallback')?.hidden){
-   showFinanceBootFallback('Finance belum merespons','Proses awal melewati batas waktu. Ini biasanya terjadi saat layanan autentikasi atau database tidak merespons. Data tidak dihapus. Periksa koneksi lalu tekan Coba lagi.');
- }else if(!window.__financeBootComplete){
-   showFinanceBootFallback('Finance belum merespons','Proses awal melewati batas waktu. Periksa koneksi lalu tekan Coba lagi.');
+ const fallback=document.getElementById('financeBootFallback');
+ if(!window.__financeBootComplete&&fallback&&fallback.hidden){
+  showFinanceBootFallback('Finance belum merespons','Proses awal melewati batas waktu. Layanan autentikasi atau database belum merespons. Data tidak dihapus. Periksa koneksi lalu tekan Coba lagi.');
  }
 },18000);
 </script>

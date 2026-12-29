@@ -732,22 +732,45 @@ document.getElementById('exportBtn').addEventListener('click',()=>download('fina
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
 document.getElementById('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const incoming=JSON.parse(await f.text());if(!incoming||!Array.isArray(incoming.assets)||!Array.isArray(incoming.transactions))throw new Error('Format cadangan tidak cocok');if(!confirm('Impor akan mengganti data lokal saat ini. Pastikan kamu sudah mengekspor cadangan terbaru. Lanjutkan?'))return;state={assets:incoming.assets,liabilities:Array.isArray(incoming.liabilities)?incoming.liabilities:[],transactions:incoming.transactions,goal:incoming.goal||{name:'Target tabungan',target:0,current:0}};save();alert('Cadangan berhasil diimpor.')}catch(err){alert('File tidak dapat diimpor. Pastikan file berasal dari cadangan Finance Dashboard.')}finally{e.target.value=''}});
 document.getElementById('csvBtn').addEventListener('click',()=>{const rows=[['Tanggal','Jenis','Kategori','Sumber dana','Nominal','Catatan'],...state.transactions.map(t=>[t.date,t.type==='income'?'Pemasukan':'Pengeluaran',t.category,t.assetName||(state.assets.find(a=>a.id===t.assetId)||{}).name||'',t.amount,t.note])];download('finance-transaksi.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')});document.getElementById('exportMutationsBtn').addEventListener('click',()=>{
- const assetName=t=>t.assetName||(state.assets.find(a=>a.id===t.assetId)||{}).name||'';
- const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
- const rows=[['ID Mutasi','Tanggal','Jenis Mutasi','Kategori','Sumber Dana / Pocket','Nominal (Rp)','Arus Kas (+/-)','Transfer','ID Transfer','Status Reimburse','Penerima Reimburse','Tanggal Pencairan Reimburse','Pocket Pencairan Reimburse','Nominal Pencairan Reimburse (Rp)','Catatan']];
- const transactions=[...state.transactions].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.id||'').localeCompare(String(a.id||'')));
- transactions.forEach(t=>{
-  const type=t.transfer?(t.type==='income'?'Transfer Masuk':'Transfer Keluar'):(t.type==='income'?'Pemasukan':'Pengeluaran');
-  const signedAmount=(t.type==='income'?1:-1)*Number(t.amount||0);
-  const payout=t.reimbursePayout||{};
-  const reimburseStatus=t.reimburse===true?(t.reimbursed?'Sudah dibayarkan':'Menunggu pembayaran'):'Bukan reimburse';
-  rows.push([t.id,t.date,type,t.category,assetName(t),Number(t.amount||0),signedAmount,t.transfer?'Ya':'Tidak',t.transferId||'',reimburseStatus,t.reimbursePerson||'',payout.date||'',payout.destinationName||'',Number(payout.amount||0),t.note||'']);
- });
- const csv='\ufeff'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
- const today=new Date().toLocaleDateString('en-CA');
- download('ramaspace-mutasi-transaksi-'+today+'.csv',csv,'text/csv;charset=utf-8');
-});
-document.getElementById('resetBtn').addEventListener('click',()=>{if(confirm('Yakin hapus semua aset, transaksi, dan target yang tersimpan di browser ini? Tindakan ini tidak bisa dibatalkan.')){state=structuredClone(emptyState);save()}});
+ const assetName=t=>t.assetName||(state.assets.find(a=>a.id===t.assetId)||{}).name||'—';
+ const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const fmtDate=value=>{if(!value)return '—';const d=new Date(String(value).slice(0,10)+'T00:00:00');return Number.isNaN(d.getTime())?String(value):d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'})};
+ const money=value=>'Rp '+Number(value||0).toLocaleString('id-ID');
+ const transactions=[...state.transactions].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.id||'').localeCompare(String(b.id||'')));
+ if(!transactions.length){alert('Belum ada mutasi transaksi untuk diekspor.');return}
+ const income=transactions.filter(t=>t.type==='income'&&!t.transfer).reduce((sum,t)=>sum+Number(t.amount||0),0);
+ const expense=transactions.filter(t=>t.type==='expense'&&!t.transfer).reduce((sum,t)=>sum+Number(t.amount||0),0);
+ const transferIn=transactions.filter(t=>t.type==='income'&&t.transfer).reduce((sum,t)=>sum+Number(t.amount||0),0);
+ const transferOut=transactions.filter(t=>t.type==='expense'&&t.transfer).reduce((sum,t)=>sum+Number(t.amount||0),0);
+ const rows=transactions.map((t,index)=>{
+  const isIn=t.type==='income',isTransfer=t.transfer===true,payout=t.reimbursePayout||{};
+  const kind=isTransfer?(isIn?'Transfer masuk':'Transfer keluar'):(isIn?'Pemasukan':'Pengeluaran');
+  let description=t.category||kind;
+  if(t.note)description+=' — '+t.note;
+  if(t.reimburse===true)description+=' | Reimburse '+(t.reimbursePerson||'')+' ('+(t.reimbursed?'dibayarkan':'menunggu')+')';
+  if(payout.date)description+=' | Pencairan '+fmtDate(payout.date)+' '+money(payout.amount??t.amount)+(payout.destinationName?' ke '+payout.destinationName:'');
+  return '<tr><td class="center">'+(index+1)+'</td><td>'+htmlEscape(fmtDate(t.date))+'</td><td class="id">'+htmlEscape(t.id||'—')+'</td><td>'+htmlEscape(description)+'</td><td>'+htmlEscape(assetName(t))+'</td><td class="amount">'+(!isIn?htmlEscape(money(t.amount)):'—')+'</td><td class="amount">'+(isIn?htmlEscape(money(t.amount)):'—')+'</td></tr>';
+ }).join('');
+ const today=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+ const printWindow=window.open('','_blank');
+ if(!printWindow){alert('Popup diblokir browser. Izinkan popup untuk situs ini, lalu coba lagi.');return}
+ printWindow.document.open();
+ printWindow.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Mutasi Transaksi</title><style>'+
+ ' *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#20252b;margin:0;font-size:9px;line-height:1.4}'+
+ '.topline{height:5px;background:#263b50;margin-bottom:22px}.brand{font-size:10px;font-weight:700;letter-spacing:1.5px;color:#526477;text-transform:uppercase}'+
+ 'h1{font-size:21px;letter-spacing:.3px;margin:5px 0 3px;color:#1d2935;text-transform:uppercase}.subtitle{font-size:10px;color:#697581;margin-bottom:18px}'+
+ '.meta{display:flex;justify-content:space-between;border-top:1px solid #cbd2d8;border-bottom:1px solid #cbd2d8;padding:8px 0;margin-bottom:14px;font-size:9px}'+
+ '.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:17px}.metric{border:1px solid #d6dce1;padding:8px;border-radius:3px}.metric span{display:block;color:#687581;font-size:8px;margin-bottom:4px}.metric strong{font-size:11px;color:#202a34}'+
+ 'h2{font-size:11px;margin:14px 0 7px;text-transform:uppercase;letter-spacing:.5px;color:#33485c}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}thead{display:table-header-group}th{background:#e9edf1;color:#263746;text-align:left;font-size:7.5px;text-transform:uppercase;letter-spacing:.25px}th,td{border:1px solid #cbd2d8;padding:5px 4px;vertical-align:top;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#f7f8f9}.center{text-align:center}.id{font-size:7px;overflow-wrap:anywhere}.amount{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.foot{margin-top:15px;padding-top:7px;border-top:1px solid #cbd2d8;color:#6d7780;font-size:8px;display:flex;justify-content:space-between}.sign{margin-top:28px;display:flex;justify-content:flex-end}.sign div{width:180px;text-align:center;border-top:1px solid #87919a;padding-top:5px;color:#687581;font-size:8px}'+
+ '@page{size:A4 portrait;margin:12mm 11mm 13mm}@media print{.topline{print-color-adjust:exact;-webkit-print-color-adjust:exact}th,.metric{print-color-adjust:exact;-webkit-print-color-adjust:exact}tr{break-inside:avoid}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}'+
+ '</style></head><body><div class="topline"></div><div class="brand">RamaSpace Personal</div><h1>Laporan Mutasi Transaksi</h1><div class="subtitle">Rekapitulasi seluruh transaksi keuangan dan perpindahan dana</div>'+
+ '<div class="meta"><div><b>Periode:</b> Seluruh riwayat transaksi</div><div><b>Tanggal cetak:</b> '+htmlEscape(today)+'</div><div><b>Jumlah mutasi:</b> '+transactions.length+'</div></div>'+
+ '<div class="summary"><div class="metric"><span>Total pemasukan</span><strong>'+htmlEscape(money(income))+'</strong></div><div class="metric"><span>Total pengeluaran</span><strong>'+htmlEscape(money(expense))+'</strong></div><div class="metric"><span>Transfer masuk</span><strong>'+htmlEscape(money(transferIn))+'</strong></div><div class="metric"><span>Transfer keluar</span><strong>'+htmlEscape(money(transferOut))+'</strong></div></div>'+
+ '<h2>Rincian Mutasi</h2><table><thead><tr><th style="width:5%">No.</th><th style="width:12%">Tanggal</th><th style="width:15%">ID Mutasi</th><th style="width:31%">Uraian / Keterangan</th><th style="width:13%">Pocket</th><th style="width:12%">Debit / Keluar</th><th style="width:12%">Kredit / Masuk</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+ '<div class="foot"><span>Dokumen dibuat secara otomatis oleh RamaSpace Personal.</span><span>Dokumen mutasi transaksi</span></div><div class="sign"><div>RamaSpace Personal<br/>Administrasi Keuangan</div></div>'+
+ '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');
+ printWindow.document.close();
+});document.getElementById('resetBtn').addEventListener('click',()=>{if(confirm('Yakin hapus semua aset, transaksi, dan target yang tersimpan di browser ini? Tindakan ini tidak bisa dibatalkan.')){state=structuredClone(emptyState);save()}});
 
 
 document.getElementById('signOutBtn').addEventListener('click',async()=>{

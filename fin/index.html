@@ -588,11 +588,12 @@ async function enterApp(user){
  currentUser=user;
  window.__financeBootStage='Memuat data keuangan';
  document.body.classList.add('authenticated');
- load().then(()=>import('/security.js?v=passkey-captcha-11').then(module=>module.initPersonalSecurity(supabaseClient,user))).catch(error=>console.error('RamaSpace security initialization failed:',error));
+ 
  setDatabaseSignal('weak','Memuat data…');
  financeLoadPromise=(async()=>{
   try{
    await load();
+   import('/security.js?v=passkey-captcha-11').then(module=>module.initPersonalSecurity(supabaseClient,user)).catch(error=>console.error('RamaSpace security initialization failed:',error));
    window.__financeBootComplete=true;
    window.__financeBootStage='Dashboard siap';
    window.clearTimeout(window.__financeBootWatchdog);

@@ -425,54 +425,8 @@ body.feature-modal-open{overflow:hidden}
 
 <div class="name-picker-backdrop" id="namePickerBackdrop" hidden aria-hidden="true"><div class="name-picker-card" role="dialog" aria-modal="true" aria-labelledby="namePickerTitle"><div class="name-picker-head"><div><div class="name-picker-kicker">RamaSpace Finance</div><div class="name-picker-title" id="namePickerTitle">Pilih nama</div></div><button type="button" class="name-picker-close" id="closeNamePicker" aria-label="Tutup">×</button></div><div class="name-picker-options" id="namePickerOptions"></div></div></div>
 <script type="module">
-window.__financeBootStage='Memulai pemuatan modul';
-async function importFinanceDependency(url,label,timeoutMs=12000){
- let timer;
- try{
-  return await Promise.race([
-   import(url),
-   new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error(label+' tidak merespons dalam '+Math.round(timeoutMs/1000)+' detik.')),timeoutMs)})
-  ]);
- }finally{window.clearTimeout(timer)}
-}
-async function loadSupabaseSdk(){
- const sources=[
-  {url:'https://esm.sh/@supabase/supabase-js@2.105.0',label:'Supabase SDK (esm.sh)'},
-  {url:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0/+esm',label:'Supabase SDK (jsDelivr)'}
- ];
- const failures=[];
- for(const source of sources){
-  window.__financeBootStage='Mengunduh '+source.label;
-  try{
-   const sdk=await importFinanceDependency(source.url,source.label,12000);
-   if(typeof sdk.createClient!=='function')throw new Error(source.label+' tidak menyediakan createClient.');
-   return sdk;
-  }catch(error){
-   failures.push(source.label+': '+String(error?.message||error));
-   console.warn('Finance SDK source failed:',source.label,error);
-  }
- }
- throw new Error('Kedua sumber SDK Supabase gagal dimuat. '+failures.join(' | '));
-}
-let createClient,initPersonalSecurity;
-try{
- window.__financeBootStage='Memuat SDK dan modul keamanan';
- const [supabaseSdk,securityModule]=await Promise.all([
-  loadSupabaseSdk(),
-  importFinanceDependency('/security.js?v=passkey-captcha-10','Modul keamanan',12000)
- ]);
- if(typeof securityModule.initPersonalSecurity!=='function'){
-  throw new Error('Modul keamanan tidak menyediakan initPersonalSecurity.');
- }
- createClient=supabaseSdk.createClient;
- initPersonalSecurity=securityModule.initPersonalSecurity;
- window.__financeModuleLoaded=true;
- window.__financeBootStage='Menyiapkan antarmuka Finance';
-}catch(error){
- console.error('Finance dependency loading failed:',error);
- window.showFinanceBootFallback?.('Komponen Finance gagal dimuat',String(error?.message||error)+' Periksa koneksi, lalu tekan Coba lagi.');
- throw error;
-}
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.105.0';
+window.__financeBootStage='Menyiapkan antarmuka Finance';
 (() => {
  const root=document.documentElement,toggle=document.getElementById('themeToggle'),meta=document.querySelector('meta[name="theme-color"]');
  const apply=theme=>{const dark=theme==='dark';root.dataset.theme=dark?'dark':'light';toggle.textContent=dark?'☀':'☾';toggle.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');toggle.setAttribute('aria-pressed',String(dark));if(meta)meta.content=dark?'#303841':'#EFE8DD'};
@@ -634,7 +588,7 @@ async function enterApp(user){
  currentUser=user;
  window.__financeBootStage='Memuat data keuangan';
  document.body.classList.add('authenticated');
- initPersonalSecurity(supabaseClient,user).catch(error=>console.error('RamaSpace security initialization failed:',error));
+ load().then(()=>import('/security.js?v=passkey-captcha-11').then(module=>module.initPersonalSecurity(supabaseClient,user))).catch(error=>console.error('RamaSpace security initialization failed:',error));
  setDatabaseSignal('weak','Memuat data…');
  financeLoadPromise=(async()=>{
   try{

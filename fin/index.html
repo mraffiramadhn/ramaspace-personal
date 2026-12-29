@@ -426,7 +426,7 @@ body.feature-modal-open{overflow:hidden}
 <div class="name-picker-backdrop" id="namePickerBackdrop" hidden aria-hidden="true"><div class="name-picker-card" role="dialog" aria-modal="true" aria-labelledby="namePickerTitle"><div class="name-picker-head"><div><div class="name-picker-kicker">RamaSpace Finance</div><div class="name-picker-title" id="namePickerTitle">Pilih nama</div></div><button type="button" class="name-picker-close" id="closeNamePicker" aria-label="Tutup">×</button></div><div class="name-picker-options" id="namePickerOptions"></div></div></div>
 <script type="module">
 window.__financeBootStage='Memulai pemuatan modul';
-async function importFinanceDependency(url,label,timeoutMs=10000){
+async function importFinanceDependency(url,label,timeoutMs=12000){
  let timer;
  try{
   return await Promise.race([
@@ -435,15 +435,34 @@ async function importFinanceDependency(url,label,timeoutMs=10000){
   ]);
  }finally{window.clearTimeout(timer)}
 }
+async function loadSupabaseSdk(){
+ const sources=[
+  {url:'https://esm.sh/@supabase/supabase-js@2.105.0',label:'Supabase SDK (esm.sh)'},
+  {url:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0/+esm',label:'Supabase SDK (jsDelivr)'}
+ ];
+ const failures=[];
+ for(const source of sources){
+  window.__financeBootStage='Mengunduh '+source.label;
+  try{
+   const sdk=await importFinanceDependency(source.url,source.label,12000);
+   if(typeof sdk.createClient!=='function')throw new Error(source.label+' tidak menyediakan createClient.');
+   return sdk;
+  }catch(error){
+   failures.push(source.label+': '+String(error?.message||error));
+   console.warn('Finance SDK source failed:',source.label,error);
+  }
+ }
+ throw new Error('Kedua sumber SDK Supabase gagal dimuat. '+failures.join(' | '));
+}
 let createClient,initPersonalSecurity;
 try{
- window.__financeBootStage='Mengunduh SDK Supabase dan modul keamanan';
+ window.__financeBootStage='Memuat SDK dan modul keamanan';
  const [supabaseSdk,securityModule]=await Promise.all([
-  importFinanceDependency('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm','Supabase SDK'),
-  importFinanceDependency('/security.js?v=passkey-captcha-9','Modul keamanan')
+  loadSupabaseSdk(),
+  importFinanceDependency('/security.js?v=passkey-captcha-10','Modul keamanan',12000)
  ]);
- if(typeof supabaseSdk.createClient!=='function'||typeof securityModule.initPersonalSecurity!=='function'){
-  throw new Error('Komponen utama Finance tidak memiliki fungsi yang dibutuhkan.');
+ if(typeof securityModule.initPersonalSecurity!=='function'){
+  throw new Error('Modul keamanan tidak menyediakan initPersonalSecurity.');
  }
  createClient=supabaseSdk.createClient;
  initPersonalSecurity=securityModule.initPersonalSecurity;
@@ -451,7 +470,7 @@ try{
  window.__financeBootStage='Menyiapkan antarmuka Finance';
 }catch(error){
  console.error('Finance dependency loading failed:',error);
- window.showFinanceBootFallback?.('Komponen Finance gagal dimuat',String(error?.message||error)+' Periksa koneksi, lalu muat ulang halaman.');
+ window.showFinanceBootFallback?.('Komponen Finance gagal dimuat',String(error?.message||error)+' Periksa koneksi, lalu tekan Coba lagi.');
  throw error;
 }
 (() => {
@@ -861,31 +880,43 @@ document.getElementById('signOutBtn').addEventListener('click',async()=>{
   if(error){alert('Gagal keluar: '+error.message);return;}
   window.location.href='/';
 });
-window.__financeBootStage='Memeriksa sesi login';
-const sessionRestore=Promise.race([
- supabaseClient.auth.getSession(),
- new Promise((_,reject)=>window.setTimeout(()=>reject(new Error('Pemeriksaan sesi terlalu lama. Koneksi autentikasi tidak merespons.')),10000))
-]);
-sessionRestore.then(({data,error})=>{
- if(error)throw error;
- if(data.session?.user)enterApp(data.session.user);
- else window.location.replace('/');
-}).catch(error=>{
- console.error('Finance session restore failed:',error);
- showFinanceBootFallback('Tidak dapat memeriksa sesi',String(error?.message||error)+' Pastikan koneksi internet aktif, lalu coba lagi.');
-});
+let bootStartedUserId=null;
+window.__financeAuthEventSeen=false;
+window.__financeBootStage='Menunggu sesi login';
 supabaseClient.auth.onAuthStateChange((event,session)=>{
- if((event==='SIGNED_IN'||event==='INITIAL_SESSION')&&session?.user){
-  const user=session.user;
-  // Defer Supabase work until the auth callback releases its internal lock.
-  window.setTimeout(()=>{if(currentUser?.id!==user.id)enterApp(user)},0);
- }
+ window.__financeAuthEventSeen=true;
  if(event==='SIGNED_OUT'){
-  currentUser=null;window.__financeBootComplete=false;
-  document.body.classList.remove('authenticated');
-  window.location.replace('/');
+  window.setTimeout(()=>{
+   currentUser=null;financeLoadPromise=null;bootStartedUserId=null;
+   window.__financeBootComplete=false;
+   document.body.classList.remove('authenticated');
+   window.location.replace('/');
+  },0);
+  return;
  }
+ if(event!=='INITIAL_SESSION'&&event!=='SIGNED_IN')return;
+ const user=session?.user||null;
+ window.setTimeout(()=>{
+  if(!user){
+   if(event==='INITIAL_SESSION'&&!window.__financeBootComplete)window.location.replace('/');
+   return;
+  }
+  if(bootStartedUserId===user.id)return;
+  bootStartedUserId=user.id;
+  enterApp(user);
+ },0);
 });
+window.__financeRetryBoot=async()=>{
+ if(!currentUser?.id)return false;
+ const user=currentUser;
+ bootStartedUserId=null;
+ window.__financeBootComplete=false;
+ window.__financeBootStage='Mengulang pemuatan data keuangan';
+ window.clearFinanceBootFallback?.();
+ bootStartedUserId=user.id;
+ await enterApp(user);
+ return Boolean(window.__financeBootComplete);
+};
 </script>
 <script>
 if ('serviceWorker' in navigator) {
@@ -917,10 +948,16 @@ function clearFinanceBootFallback(){
  const layer=document.getElementById('financeBootFallback');
  if(layer)layer.hidden=true;
 }
-document.getElementById('financeBootRetry')?.addEventListener('click',()=>{
+document.getElementById('financeBootRetry')?.addEventListener('click',async()=>{
  const button=document.getElementById('financeBootRetry');
  button.disabled=true;
- button.textContent='Memuat ulang…';
+ button.textContent='Mencoba kembali…';
+ try{
+  if(typeof window.__financeRetryBoot==='function'){
+   await window.__financeRetryBoot();
+   return;
+  }
+ }catch(error){console.error('Finance retry failed:',error)}
  window.location.reload();
 });
 window.__financeBootWatchdog=window.setTimeout(()=>{
@@ -928,6 +965,6 @@ window.__financeBootWatchdog=window.setTimeout(()=>{
  if(!window.__financeBootComplete&&fallback&&fallback.hidden){
   showFinanceBootFallback('Finance belum merespons','Tahap terakhir: '+(window.__financeBootStage||'JavaScript Finance belum mulai berjalan')+'. Proses awal melewati batas waktu. Data tidak dihapus. Periksa koneksi lalu tekan Coba lagi.');
  }
-},12000);
+},40000);
 </script>
 </body></html>

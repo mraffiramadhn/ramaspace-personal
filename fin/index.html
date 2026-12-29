@@ -592,8 +592,12 @@ async function enterApp(user){
  setDatabaseSignal('weak','Memuat data…');
  financeLoadPromise=(async()=>{
   try{
+   // Start PIN verification immediately; financial data loading must not block the security gate.
+   const securityInit=import('/security.js?v=passkey-captcha-11')
+    .then(module=>module.initPersonalSecurity(supabaseClient,user))
+    .catch(error=>{console.error('RamaSpace security initialization failed:',error);throw error});
+   window.__financeSecurityInit=securityInit;
    await load();
-   import('/security.js?v=passkey-captcha-11').then(module=>module.initPersonalSecurity(supabaseClient,user)).catch(error=>console.error('RamaSpace security initialization failed:',error));
    window.__financeBootComplete=true;
    window.__financeBootStage='Dashboard siap';
    window.clearTimeout(window.__financeBootWatchdog);

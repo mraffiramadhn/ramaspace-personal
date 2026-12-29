@@ -592,12 +592,21 @@ async function enterApp(user){
  setDatabaseSignal('weak','Memuat data…');
  financeLoadPromise=(async()=>{
   try{
-   // Start PIN verification immediately; financial data loading must not block the security gate.
-   const securityInit=import('/security.js?v=passkey-captcha-11')
-    .then(module=>module.initPersonalSecurity(supabaseClient,user))
-    .catch(error=>{console.error('RamaSpace security initialization failed:',error);throw error});
+   // Show the PIN gate first, while Finance data loads in parallel behind it.
+   window.__financeSecurityFailed=false;
+   const securityInit=import('/security.js?v=pin-fast-boot-1')
+    .then(module=>{
+     const ready=module.initPersonalSecurity(supabaseClient,user);
+     window.dismissFinanceSplash?.();
+     return ready;
+    })
+    .catch(error=>{
+     window.__financeSecurityFailed=true;
+     console.error('RamaSpace security initialization failed:',error);
+     throw error;
+    });
    window.__financeSecurityInit=securityInit;
-   await load();
+   await Promise.all([load(),securityInit]);
    window.__financeBootComplete=true;
    window.__financeBootStage='Dashboard siap';
    window.clearTimeout(window.__financeBootWatchdog);
@@ -609,7 +618,7 @@ async function enterApp(user){
    const detail=String(error?.message||error||'Kesalahan tidak diketahui').slice(0,220);
    setDatabaseSignal('down','Database tidak terhubung');
    console.error('Finance load/render failed:',error);
-   showFinanceBootFallback('Data Finance belum termuat',detail+' Data di Supabase tidak dihapus. Coba lagi setelah koneksi stabil.');
+   showFinanceBootFallback(window.__financeSecurityFailed?'Keamanan Finance belum siap':'Data Finance belum termuat',detail+' Data tidak dihapus. '+(window.__financeSecurityFailed?'Finance tetap terkunci sampai verifikasi keamanan berhasil.':'Coba lagi setelah koneksi stabil.'));
   }finally{financeLoadPromise=null}
  })();
  return financeLoadPromise;

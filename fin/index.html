@@ -425,7 +425,8 @@ body.feature-modal-open{overflow:hidden}
 
 <div class="name-picker-backdrop" id="namePickerBackdrop" hidden aria-hidden="true"><div class="name-picker-card" role="dialog" aria-modal="true" aria-labelledby="namePickerTitle"><div class="name-picker-head"><div><div class="name-picker-kicker">RamaSpace Finance</div><div class="name-picker-title" id="namePickerTitle">Pilih nama</div></div><button type="button" class="name-picker-close" id="closeNamePicker" aria-label="Tutup">×</button></div><div class="name-picker-options" id="namePickerOptions"></div></div></div>
 <script type="module">
-async function importFinanceDependency(url,label,timeoutMs=8000){
+window.__financeBootStage='Memulai pemuatan modul';
+async function importFinanceDependency(url,label,timeoutMs=10000){
  let timer;
  try{
   return await Promise.race([
@@ -436,9 +437,10 @@ async function importFinanceDependency(url,label,timeoutMs=8000){
 }
 let createClient,initPersonalSecurity;
 try{
+ window.__financeBootStage='Mengunduh SDK Supabase dan modul keamanan';
  const [supabaseSdk,securityModule]=await Promise.all([
-  importFinanceDependency('https://esm.sh/@supabase/supabase-js@2.105.0','Supabase SDK'),
-  importFinanceDependency('/security.js?v=passkey-captcha-8','Modul keamanan')
+  importFinanceDependency('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm','Supabase SDK'),
+  importFinanceDependency('/security.js?v=passkey-captcha-9','Modul keamanan')
  ]);
  if(typeof supabaseSdk.createClient!=='function'||typeof securityModule.initPersonalSecurity!=='function'){
   throw new Error('Komponen utama Finance tidak memiliki fungsi yang dibutuhkan.');
@@ -446,6 +448,7 @@ try{
  createClient=supabaseSdk.createClient;
  initPersonalSecurity=securityModule.initPersonalSecurity;
  window.__financeModuleLoaded=true;
+ window.__financeBootStage='Menyiapkan antarmuka Finance';
 }catch(error){
  console.error('Finance dependency loading failed:',error);
  window.showFinanceBootFallback?.('Komponen Finance gagal dimuat',String(error?.message||error)+' Periksa koneksi, lalu muat ulang halaman.');
@@ -549,6 +552,7 @@ document.querySelectorAll('form').forEach(form=>form.addEventListener('reset',()
 const KEY='rama-finance-dashboard-v1';
 const SUPABASE_URL='https://kqsbmiezntzcflxnozhk.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_osCbK-oQHAqQ_kFgncxXNw_ASOvPo6n';
+window.__financeBootStage='Menginisialisasi koneksi Supabase';
 const supabaseClient=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{experimental:{passkey:true}}});
 const emptyState={assets:[],liabilities:[],transactions:[],reimbursePeople:['Ibu','Mami'],goal:{name:'Target tabungan',target:0,current:0}};
 let state=structuredClone(emptyState),currentUser=null,saveQueue=Promise.resolve();
@@ -609,6 +613,7 @@ async function enterApp(user){
  if(!user?.id)return;
  if(currentUser?.id===user.id&&(financeLoadPromise||window.__financeBootComplete))return financeLoadPromise;
  currentUser=user;
+ window.__financeBootStage='Memuat data keuangan';
  document.body.classList.add('authenticated');
  initPersonalSecurity(supabaseClient,user).catch(error=>console.error('RamaSpace security initialization failed:',error));
  setDatabaseSignal('weak','Memuat data…');
@@ -616,6 +621,7 @@ async function enterApp(user){
   try{
    await load();
    window.__financeBootComplete=true;
+   window.__financeBootStage='Dashboard siap';
    window.clearTimeout(window.__financeBootWatchdog);
    document.getElementById('cloudStatus').textContent='Tersimpan di Supabase';
    clearFinanceBootFallback();
@@ -855,6 +861,7 @@ document.getElementById('signOutBtn').addEventListener('click',async()=>{
   if(error){alert('Gagal keluar: '+error.message);return;}
   window.location.href='/';
 });
+window.__financeBootStage='Memeriksa sesi login';
 const sessionRestore=Promise.race([
  supabaseClient.auth.getSession(),
  new Promise((_,reject)=>window.setTimeout(()=>reject(new Error('Pemeriksaan sesi terlalu lama. Koneksi autentikasi tidak merespons.')),10000))
@@ -919,7 +926,7 @@ document.getElementById('financeBootRetry')?.addEventListener('click',()=>{
 window.__financeBootWatchdog=window.setTimeout(()=>{
  const fallback=document.getElementById('financeBootFallback');
  if(!window.__financeBootComplete&&fallback&&fallback.hidden){
-  showFinanceBootFallback('Finance belum merespons','Proses awal melewati batas waktu. Layanan autentikasi atau database belum merespons. Data tidak dihapus. Periksa koneksi lalu tekan Coba lagi.');
+  showFinanceBootFallback('Finance belum merespons','Tahap terakhir: '+(window.__financeBootStage||'JavaScript Finance belum mulai berjalan')+'. Proses awal melewati batas waktu. Data tidak dihapus. Periksa koneksi lalu tekan Coba lagi.');
  }
 },12000);
 </script>

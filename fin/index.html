@@ -583,7 +583,7 @@ let saveToastTimer=null;function showSaveToast(title='Berhasil disimpan',detail=
 let financeLoadPromise=null;
 async function enterApp(user){
  if(!user?.id)return;
- if(currentUser?.id===user.id&&financeLoadPromise)return financeLoadPromise;
+ if(currentUser?.id===user.id&&(financeLoadPromise||window.__financeBootComplete))return financeLoadPromise;
  currentUser=user;
  document.body.classList.add('authenticated');
  initPersonalSecurity(supabaseClient,user).catch(error=>console.error('RamaSpace security initialization failed:',error));
@@ -844,8 +844,16 @@ sessionRestore.then(({data,error})=>{
  showFinanceBootFallback('Tidak dapat memeriksa sesi',String(error?.message||error)+' Pastikan koneksi internet aktif, lalu coba lagi.');
 });
 supabaseClient.auth.onAuthStateChange((event,session)=>{
- if((event==='SIGNED_IN'||event==='INITIAL_SESSION')&&session?.user&&currentUser?.id!==session.user.id)enterApp(session.user);
- if(event==='SIGNED_OUT'){currentUser=null;document.body.classList.remove('authenticated');window.location.replace('/');}
+ if((event==='SIGNED_IN'||event==='INITIAL_SESSION')&&session?.user){
+  const user=session.user;
+  // Defer Supabase work until the auth callback releases its internal lock.
+  window.setTimeout(()=>{if(currentUser?.id!==user.id)enterApp(user)},0);
+ }
+ if(event==='SIGNED_OUT'){
+  currentUser=null;window.__financeBootComplete=false;
+  document.body.classList.remove('authenticated');
+  window.location.replace('/');
+ }
 });
 </script>
 <script>

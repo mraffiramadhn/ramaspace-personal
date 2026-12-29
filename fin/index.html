@@ -425,8 +425,32 @@ body.feature-modal-open{overflow:hidden}
 
 <div class="name-picker-backdrop" id="namePickerBackdrop" hidden aria-hidden="true"><div class="name-picker-card" role="dialog" aria-modal="true" aria-labelledby="namePickerTitle"><div class="name-picker-head"><div><div class="name-picker-kicker">RamaSpace Finance</div><div class="name-picker-title" id="namePickerTitle">Pilih nama</div></div><button type="button" class="name-picker-close" id="closeNamePicker" aria-label="Tutup">×</button></div><div class="name-picker-options" id="namePickerOptions"></div></div></div>
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.105.0';
-import { initPersonalSecurity } from '/security.js?v=passkey-captcha-7';
+async function importFinanceDependency(url,label,timeoutMs=8000){
+ let timer;
+ try{
+  return await Promise.race([
+   import(url),
+   new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error(label+' tidak merespons dalam '+Math.round(timeoutMs/1000)+' detik.')),timeoutMs)})
+  ]);
+ }finally{window.clearTimeout(timer)}
+}
+let createClient,initPersonalSecurity;
+try{
+ const [supabaseSdk,securityModule]=await Promise.all([
+  importFinanceDependency('https://esm.sh/@supabase/supabase-js@2.105.0','Supabase SDK'),
+  importFinanceDependency('/security.js?v=passkey-captcha-8','Modul keamanan')
+ ]);
+ if(typeof supabaseSdk.createClient!=='function'||typeof securityModule.initPersonalSecurity!=='function'){
+  throw new Error('Komponen utama Finance tidak memiliki fungsi yang dibutuhkan.');
+ }
+ createClient=supabaseSdk.createClient;
+ initPersonalSecurity=securityModule.initPersonalSecurity;
+ window.__financeModuleLoaded=true;
+}catch(error){
+ console.error('Finance dependency loading failed:',error);
+ window.showFinanceBootFallback?.('Komponen Finance gagal dimuat',String(error?.message||error)+' Periksa koneksi, lalu muat ulang halaman.');
+ throw error;
+}
 (() => {
  const root=document.documentElement,toggle=document.getElementById('themeToggle'),meta=document.querySelector('meta[name="theme-color"]');
  const apply=theme=>{const dark=theme==='dark';root.dataset.theme=dark?'dark':'light';toggle.textContent=dark?'☀':'☾';toggle.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');toggle.setAttribute('aria-pressed',String(dark));if(meta)meta.content=dark?'#303841':'#EFE8DD'};
@@ -897,6 +921,6 @@ window.__financeBootWatchdog=window.setTimeout(()=>{
  if(!window.__financeBootComplete&&fallback&&fallback.hidden){
   showFinanceBootFallback('Finance belum merespons','Proses awal melewati batas waktu. Layanan autentikasi atau database belum merespons. Data tidak dihapus. Periksa koneksi lalu tekan Coba lagi.');
  }
-},18000);
+},12000);
 </script>
 </body></html>

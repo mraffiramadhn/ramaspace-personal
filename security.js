@@ -84,6 +84,8 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
       <div class="rs-foot">Dilindungi oleh RamaSpace Personal Security</div>
     </div>`;
     document.body.appendChild(layer);
+    // Render the locked PIN gate immediately; remote PIN-status lookup must not delay the prompt.
+    layer.hidden = false;
     const preparingLayer = document.createElement("section");
     preparingLayer.id = "ramaPreparingLayer";
     preparingLayer.hidden = true;
@@ -103,8 +105,9 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
     const $ = id => layer.querySelector("#" + id);
     const primary = $("rsPasskey"), register = $("rsRegisterPasskey");
     const keypad = $("rsKeypad"), dots = [...$("rsPinDots").children];
-    let pinEnabled = false, locked = false, busy = false, lastTouch = 0;
-    let pinBuffer = "", setupStage = "create", firstPin = "";
+    let pinEnabled = true, locked = true, busy = false, lastTouch = 0;
+    let pinBuffer = "", setupStage = "unlock", firstPin = "";
+    let pinVerifiedDuringBoot = false;
     let captchaToken = "", captchaWidgetId = null, captchaLoading = null, captchaPending = null;
 
     async function ensureTurnstile() {
@@ -314,6 +317,7 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
       }
       await run(async () => {
         await pinRequest("verify", pin);
+        pinVerifiedDuringBoot = true;
         message("");
         setActivity();
         await waitForPageReady();
@@ -353,6 +357,7 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
         await supabase.auth.signOut();
         throw new Error("Passkey tersebut terhubung ke akun yang berbeda. Masuk kembali dengan akun RamaSpace.");
       }
+      pinVerifiedDuringBoot = true;
       setActivity();
       await waitForPageReady();
       setLocked(false);
@@ -367,30 +372,26 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
       register.textContent = "Passkey berhasil ditambahkan";
     });
 
-    let status;
+    let status, statusAvailable = true;
     try {
       status = await pinRequest("status");
     } catch (error) {
-      $("rsSecurityTitle").textContent = "Keamanan belum terhubung.";
-      $("rsSecurityDescription").textContent = "RamaSpace belum bisa memverifikasi status PIN. Aplikasi tetap terkunci sampai layanan keamanan tersedia.";
-      keypad.hidden = true;
-      $("rsPinDots").hidden = true;
-      primary.textContent = "Coba lagi";
-      primary.onclick = () => window.location.reload();
-      register.hidden = true;
-      setLocked(true);
-      message(error.message || "Layanan keamanan tidak tersedia.");
-      return;
+      // Keep the already-visible PIN keypad usable. The server still validates every PIN attempt.
+      statusAvailable = false;
+      status = { pin_enabled: true };
+      console.warn("RamaSpace PIN status check delayed:", error);
     }
-    pinEnabled = !!status.pin_enabled;
-    const storedLock = (() => { try { return localStorage.getItem(LOCK_KEY) === "1"; } catch { return false; } })();
-    let last = activityTime();
-    if (!last) { setActivity(); last = Date.now(); }
-    if (!pinEnabled) { renderPinSetup(); setLocked(true); }
-    else {
-      renderUnlock();
-      // Every fresh app/page launch starts locked, including Android force-stop/reopen.
-      setLocked(true);
+    if (!pinVerifiedDuringBoot) {
+      pinEnabled = !!status.pin_enabled;
+      let last = activityTime();
+      if (!last) { setActivity(); last = Date.now(); }
+      if (!pinEnabled) { renderPinSetup(); setLocked(true); }
+      else {
+        renderUnlock();
+        // Every fresh app/page launch starts locked, including Android force-stop/reopen.
+        setLocked(true);
+      }
+      if (!statusAvailable) message("Status PIN belum termuat. Masukkan PIN; verifikasi tetap dilakukan oleh server.");
     }
 
     const events = ["pointerdown", "keydown", "touchstart", "scroll"];

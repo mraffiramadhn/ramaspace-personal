@@ -407,7 +407,7 @@ body.feature-modal-open{overflow:hidden}
 <div class="field full"><label for="txNote">Catatan (opsional)</label><input id="txNote" maxlength="100" placeholder="Keterangan transaksi"></div>
 </div><div class="actions"><button type="submit" id="txSubmitBtn">Tambah transaksi</button><button class="secondary" id="cancelEditTx" type="button" hidden>Batalkan edit</button><button class="secondary" id="exportBtn" type="button">Ekspor cadangan JSON</button><button class="secondary" id="csvBtn" type="button">Ekspor transaksi CSV</button><button class="secondary" id="importBtn" type="button">Impor cadangan JSON</button><input id="importFile" type="file" accept="application/json,.json" hidden></div></form>
 <div class="table-wrap" style="margin-top:18px"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Sumber dana</th><th>Nominal</th><th>Catatan</th><th></th></tr></thead><tbody id="txRows"></tbody></table></div><div id="txEmpty" class="empty">Belum ada transaksi yang dicatat.</div></section>
-<section class="card feature-panel" data-feature-panel="settings" style="margin-top:14px" hidden><h2 class="section-title">Pengaturan & Backup</h2><p class="small">Kelola cadangan dan tindakan data Finance.</p><div class="actions"><button class="danger" id="resetBtn" type="button">Hapus semua data lokal</button></div></section>
+<section class="card feature-panel" data-feature-panel="settings" style="margin-top:14px" hidden><h2 class="section-title">Pengaturan & Backup</h2><p class="small">Kelola cadangan dan tindakan data Finance.</p><div class="actions"><button class="secondary" id="exportMutationsBtn" type="button">Ekspor Mutasi Transaksi (CSV)</button><button class="danger" id="resetBtn" type="button">Hapus semua data lokal</button></div><p class="small">Ekspor seluruh riwayat transaksi, termasuk transfer antar-poket dan detail reimburse, dalam format CSV yang dapat dibuka di spreadsheet.</p></section>
 </div></div>
 <footer class="footer">Finance Dashboard • Data tersimpan pada akun dan disinkronkan melalui Supabase. Ekspor cadangan secara berkala. Dashboard ini alat pencatatan sederhana, bukan aplikasi bank atau penasihat investasi.</footer>
 </main>
@@ -731,7 +731,22 @@ function download(name,content,type){const blob=new Blob([content],{type}),url=U
 document.getElementById('exportBtn').addEventListener('click',()=>download('finance-backup.json',JSON.stringify(state,null,2),'application/json'));
 document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
 document.getElementById('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const incoming=JSON.parse(await f.text());if(!incoming||!Array.isArray(incoming.assets)||!Array.isArray(incoming.transactions))throw new Error('Format cadangan tidak cocok');if(!confirm('Impor akan mengganti data lokal saat ini. Pastikan kamu sudah mengekspor cadangan terbaru. Lanjutkan?'))return;state={assets:incoming.assets,liabilities:Array.isArray(incoming.liabilities)?incoming.liabilities:[],transactions:incoming.transactions,goal:incoming.goal||{name:'Target tabungan',target:0,current:0}};save();alert('Cadangan berhasil diimpor.')}catch(err){alert('File tidak dapat diimpor. Pastikan file berasal dari cadangan Finance Dashboard.')}finally{e.target.value=''}});
-document.getElementById('csvBtn').addEventListener('click',()=>{const rows=[['Tanggal','Jenis','Kategori','Sumber dana','Nominal','Catatan'],...state.transactions.map(t=>[t.date,t.type==='income'?'Pemasukan':'Pengeluaran',t.category,t.assetName||(state.assets.find(a=>a.id===t.assetId)||{}).name||'',t.amount,t.note])];download('finance-transaksi.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')});
+document.getElementById('csvBtn').addEventListener('click',()=>{const rows=[['Tanggal','Jenis','Kategori','Sumber dana','Nominal','Catatan'],...state.transactions.map(t=>[t.date,t.type==='income'?'Pemasukan':'Pengeluaran',t.category,t.assetName||(state.assets.find(a=>a.id===t.assetId)||{}).name||'',t.amount,t.note])];download('finance-transaksi.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')});document.getElementById('exportMutationsBtn').addEventListener('click',()=>{
+ const assetName=t=>t.assetName||(state.assets.find(a=>a.id===t.assetId)||{}).name||'';
+ const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+ const rows=[['ID Mutasi','Tanggal','Jenis Mutasi','Kategori','Sumber Dana / Pocket','Nominal (Rp)','Arus Kas (+/-)','Transfer','ID Transfer','Status Reimburse','Penerima Reimburse','Tanggal Pencairan Reimburse','Pocket Pencairan Reimburse','Nominal Pencairan Reimburse (Rp)','Catatan']];
+ const transactions=[...state.transactions].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.id||'').localeCompare(String(a.id||'')));
+ transactions.forEach(t=>{
+  const type=t.transfer?(t.type==='income'?'Transfer Masuk':'Transfer Keluar'):(t.type==='income'?'Pemasukan':'Pengeluaran');
+  const signedAmount=(t.type==='income'?1:-1)*Number(t.amount||0);
+  const payout=t.reimbursePayout||{};
+  const reimburseStatus=t.reimburse===true?(t.reimbursed?'Sudah dibayarkan':'Menunggu pembayaran'):'Bukan reimburse';
+  rows.push([t.id,t.date,type,t.category,assetName(t),Number(t.amount||0),signedAmount,t.transfer?'Ya':'Tidak',t.transferId||'',reimburseStatus,t.reimbursePerson||'',payout.date||'',payout.destinationName||'',Number(payout.amount||0),t.note||'']);
+ });
+ const csv='\\ufeff'+rows.map(row=>row.map(csvCell).join(',')).join('\\r\\n');
+ const today=new Date().toLocaleDateString('en-CA');
+ download('ramaspace-mutasi-transaksi-'+today+'.csv',csv,'text/csv;charset=utf-8');
+});
 document.getElementById('resetBtn').addEventListener('click',()=>{if(confirm('Yakin hapus semua aset, transaksi, dan target yang tersimpan di browser ini? Tindakan ini tidak bisa dibatalkan.')){state=structuredClone(emptyState);save()}});
 
 

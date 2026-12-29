@@ -334,9 +334,20 @@ body.feature-modal-open{overflow:hidden}
 @keyframes splashSweep{0%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
 @media(prefers-reduced-motion:reduce){#financeSplash,#financeSplash:before,#financeSplash:after,#financeSplash *{transition:none!important;animation:none!important}#financeSplash .splash-kicker,#financeSplash .splash-title,#financeSplash .splash-caption{opacity:1;transform:none}}
 
+
+#financeBootFallback{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 24%,#354b55 0%,#202e38 45%,#101820 100%);color:#f1eee8}
+#financeBootFallback[hidden]{display:none!important}
+.finance-boot-card{width:min(100%,420px);padding:clamp(24px,6vw,34px);border:1px solid rgba(118,171,174,.28);border-radius:26px;background:linear-gradient(155deg,rgba(34,49,59,.97),rgba(17,27,36,.98));box-shadow:0 28px 90px rgba(0,0,0,.42);text-align:center}
+.finance-boot-kicker{font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#91bfc0}
+.finance-boot-card h1{margin:13px 0 9px;font-size:clamp(22px,6vw,29px);line-height:1.2;font-weight:800;letter-spacing:-.04em}
+.finance-boot-card p{margin:0;color:rgba(241,238,232,.72);font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.finance-boot-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:11px;margin-top:23px}
+.finance-boot-actions button{min-height:44px;padding:10px 18px!important;border-radius:13px!important;background:#FF5722;color:white}
+.finance-boot-home{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border:1px solid rgba(145,191,192,.35);border-radius:13px;color:#dce9e6;text-decoration:none;font-size:12px;font-weight:800}
+
 </style>
 </head>
-<body><div id="financeSplash" aria-hidden="true"><div class="splash-scene"><div class="splash-orbit"></div><div class="splash-kicker">PERSONAL FINANCE</div><div class="splash-title">A clearer view of<br>your wealth.</div><div class="splash-rule"></div><div class="splash-caption">Your financial space</div></div></div><div class="save-toast" id="saveToast" role="status" aria-live="polite"><span class="save-toast-icon">✓</span><span><strong id="saveToastTitle">Berhasil disimpan</strong><small id="saveToastDetail">Perubahan tersimpan dengan aman.</small></span></div><main class="wrap">
+<body><div id="financeBootFallback" hidden role="alert" aria-live="assertive"><div class="finance-boot-card"><div class="finance-boot-kicker">RamaSpace · Finance</div><h1 id="financeBootTitle">Menghubungkan Finance</h1><p id="financeBootDetail">Finance sedang menunggu respons server.</p><div class="finance-boot-actions"><button type="button" id="financeBootRetry">Coba lagi</button><a href="/" class="finance-boot-home">Kembali ke Home</a></div></div></div><div id="financeSplash" aria-hidden="true"><div class="splash-scene"><div class="splash-orbit"></div><div class="splash-kicker">PERSONAL FINANCE</div><div class="splash-title">A clearer view of<br>your wealth.</div><div class="splash-rule"></div><div class="splash-caption">Your financial space</div></div></div><div class="save-toast" id="saveToast" role="status" aria-live="polite"><span class="save-toast-icon">✓</span><span><strong id="saveToastTitle">Berhasil disimpan</strong><small id="saveToastDetail">Perubahan tersimpan dengan aman.</small></span></div><main class="wrap">
 
 <header class="top"><div><div class="eyebrow">Personal finance</div><h1>Finance Dashboard</h1><p class="sub">Catat pemasukan, pengeluaran, saldo aset, dan perkembangan keuangan pribadi.</p></div><div id="cloudBar"><a class="secondary" href="/" aria-label="Kembali ke RamaSpace">Home</a><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" aria-pressed="true">☀</button><span class="pill" id="cloudStatus">Menghubungkan database…</span><button class="secondary" id="signOutBtn" type="button">Keluar</button></div></header>
 
@@ -519,7 +530,26 @@ const emptyState={assets:[],liabilities:[],transactions:[],reimbursePeople:['Ibu
 let state=structuredClone(emptyState),currentUser=null,saveQueue=Promise.resolve();
 function normalizeState(x){if(!x||!Array.isArray(x.assets)||!Array.isArray(x.transactions))return structuredClone(emptyState);const legacyNames=(Array.isArray(x.transactions)?x.transactions:[]).map(t=>String(t.reimbursePerson||'').trim()).filter(Boolean);const savedNames=Array.isArray(x.reimbursePeople)?x.reimbursePeople:[];return {...x,liabilities:Array.isArray(x.liabilities)?x.liabilities:[],reimbursePeople:[...new Set([...savedNames,...legacyNames].map(v=>String(v).trim()).filter(Boolean))],goal:x.goal||{name:'Target tabungan',target:0,current:0}}}
 function loadLegacyState(){try{return normalizeState(JSON.parse(localStorage.getItem(KEY)))}catch(e){return structuredClone(emptyState)}}
-async function load(){const {data,error}=await supabaseClient.from('fin_user_state').select('state').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;if(data?.state){state=normalizeState(data.state)}else{state=loadLegacyState();await persistState()}const settled=settleMaturedAssets();if(settled)await persistState();render()}
+async function runTimedQuery(query,timeoutMs,timeoutMessage){
+ const controller=new AbortController();
+ const timer=window.setTimeout(()=>controller.abort(),timeoutMs);
+ try{return await query.abortSignal(controller.signal)}
+ catch(error){if(controller.signal.aborted)throw new Error(timeoutMessage);throw error}
+ finally{window.clearTimeout(timer)}
+}
+async function load(){
+ const {data,error}=await runTimedQuery(
+  supabaseClient.from('fin_user_state').select('state').eq('user_id',currentUser.id).maybeSingle(),
+  12000,
+  'Koneksi ke database terlalu lama. Periksa jaringan, lalu coba lagi.'
+ );
+ if(error)throw error;
+ if(data?.state){state=normalizeState(data.state)}
+ else{state=loadLegacyState();await persistState()}
+ const settled=settleMaturedAssets();
+ if(settled)await persistState();
+ render()
+}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&currentUser){const settled=settleMaturedAssets();if(settled)save('Instrumen jatuh tempo berhasil dicairkan')}});
 function setDatabaseSignal(level,label){
  const status=document.getElementById('cloudStatus');if(!status)return;
@@ -532,7 +562,7 @@ async function checkDatabaseSignal(){
  if(!navigator.onLine){setDatabaseSignal('down','Database terputus');return}
  const started=performance.now();
  try{
-  const {error}=await supabaseClient.from('fin_user_state').select('user_id').eq('user_id',currentUser.id).maybeSingle();
+  const {error}=await runTimedQuery(supabaseClient.from('fin_user_state').select('user_id').eq('user_id',currentUser.id).maybeSingle(),8000,'Pemeriksaan koneksi database melewati batas waktu.');
   if(error)throw error;
   const latency=performance.now()-started;
   setDatabaseSignal(latency>1800?'weak':'good',latency>1800?'Koneksi database lemah':'Tersimpan di Supabase');
@@ -548,19 +578,31 @@ function startDatabaseSignalMonitor(){
  if(databaseSignalTimer)clearInterval(databaseSignalTimer);
  checkDatabaseSignal();databaseSignalTimer=setInterval(checkDatabaseSignal,30000);
 }
-async function persistState(){if(!currentUser)return;const snapshot=structuredClone(state),startedAt=performance.now();saveQueue=saveQueue.then(async()=>{const {error}=await supabaseClient.from('fin_user_state').upsert({user_id:currentUser.id,state:snapshot,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error});await saveQueue;const elapsed=performance.now()-startedAt;setDatabaseSignal(elapsed>1800?'weak':'good',elapsed>1800?'Tersimpan • Koneksi lemah':'Tersimpan di Supabase')}
+async function persistState(){if(!currentUser)return;const snapshot=structuredClone(state),startedAt=performance.now();saveQueue=saveQueue.then(async()=>{const {error}=await runTimedQuery(supabaseClient.from('fin_user_state').upsert({user_id:currentUser.id,state:snapshot,updated_at:new Date().toISOString()},{onConflict:'user_id'}),15000,'Penyimpanan ke database terlalu lama. Perubahan belum dapat dipastikan tersimpan.');if(error)throw error});await saveQueue;const elapsed=performance.now()-startedAt;setDatabaseSignal(elapsed>1800?'weak':'good',elapsed>1800?'Tersimpan • Koneksi lemah':'Tersimpan di Supabase')}
 let saveToastTimer=null;function showSaveToast(title='Berhasil disimpan',detail='Perubahan tersimpan dengan aman.'){const toast=document.getElementById('saveToast');if(!toast)return;document.getElementById('saveToastTitle').textContent=title;document.getElementById('saveToastDetail').textContent=detail;toast.classList.remove('show');void toast.offsetWidth;toast.classList.add('show');clearTimeout(saveToastTimer);saveToastTimer=setTimeout(()=>toast.classList.remove('show'),2400)}function save(successMessage=''){render();persistState().then(()=>{if(successMessage)showSaveToast(successMessage,'Data berhasil disimpan ke Supabase.')}).catch(error=>{const status=document.getElementById('cloudStatus');if(status){status.textContent='Gagal menyimpan';status.classList.remove('signal-good','signal-weak');status.classList.add('signal-down')}console.error('Finance database save failed:',error);alert('Data belum berhasil disimpan ke Supabase. Periksa koneksi lalu coba lagi.')})}
 let financeLoadPromise=null;
 async function enterApp(user){
  if(!user?.id)return;
  if(currentUser?.id===user.id&&financeLoadPromise)return financeLoadPromise;
- currentUser=user;document.body.classList.add('authenticated');initPersonalSecurity(supabaseClient).catch(error=>console.error('RamaSpace security initialization failed:',error));setDatabaseSignal('weak','Memuat data…');startDatabaseSignalMonitor();
- financeLoadPromise=(async()=>{try{await load();document.getElementById('cloudStatus').textContent='Tersimpan di Supabase'}catch(error){
-  const detail=String(error?.message||error||'Kesalahan tidak diketahui').slice(0,180);
-  setDatabaseSignal('down','Database tidak terhubung');document.getElementById('cloudStatus').textContent='Gagal memuat: '+detail;document.getElementById('cloudStatus').classList.add('signal-down');
-  console.error('Finance load/render failed:',error);
-  alert('Data Finance gagal ditampilkan. Detail: '+detail+'. Data di Supabase tidak dihapus. Muat ulang halaman setelah koneksi stabil.');
- }finally{financeLoadPromise=null;dismissFinanceSplash()}})();
+ currentUser=user;
+ document.body.classList.add('authenticated');
+ initPersonalSecurity(supabaseClient,user).catch(error=>console.error('RamaSpace security initialization failed:',error));
+ setDatabaseSignal('weak','Memuat data…');
+ financeLoadPromise=(async()=>{
+  try{
+   await load();
+   window.__financeBootComplete=true;
+   document.getElementById('cloudStatus').textContent='Tersimpan di Supabase';
+   clearFinanceBootFallback();
+   dismissFinanceSplash();
+   startDatabaseSignalMonitor();
+  }catch(error){
+   const detail=String(error?.message||error||'Kesalahan tidak diketahui').slice(0,220);
+   setDatabaseSignal('down','Database tidak terhubung');
+   console.error('Finance load/render failed:',error);
+   showFinanceBootFallback('Data Finance belum termuat',detail+' Data di Supabase tidak dihapus. Coba lagi setelah koneksi stabil.');
+  }finally{financeLoadPromise=null}
+ })();
  return financeLoadPromise;
 }
 
@@ -788,14 +830,21 @@ document.getElementById('signOutBtn').addEventListener('click',async()=>{
   if(error){alert('Gagal keluar: '+error.message);return;}
   window.location.href='/';
 });
-supabaseClient.auth.getSession().then(({data,error})=>{
-  if(error){document.getElementById('cloudStatus').textContent='Sesi tidak valid';console.error(error);window.location.replace('/');return;}
-  if(data.session?.user)enterApp(data.session.user);
-  else window.location.replace('/');
+const sessionRestore=Promise.race([
+ supabaseClient.auth.getSession(),
+ new Promise((_,reject)=>window.setTimeout(()=>reject(new Error('Pemeriksaan sesi terlalu lama. Koneksi autentikasi tidak merespons.')),10000))
+]);
+sessionRestore.then(({data,error})=>{
+ if(error)throw error;
+ if(data.session?.user)enterApp(data.session.user);
+ else window.location.replace('/');
+}).catch(error=>{
+ console.error('Finance session restore failed:',error);
+ showFinanceBootFallback('Tidak dapat memeriksa sesi',String(error?.message||error)+' Pastikan koneksi internet aktif, lalu coba lagi.');
 });
 supabaseClient.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_IN'&&session?.user&&currentUser?.id!==session.user.id)enterApp(session.user);
-  if(event==='SIGNED_OUT'){currentUser=null;document.body.classList.remove('authenticated');window.location.replace('/');}
+ if((event==='SIGNED_IN'||event==='INITIAL_SESSION')&&session?.user&&currentUser?.id!==session.user.id)enterApp(session.user);
+ if(event==='SIGNED_OUT'){currentUser=null;document.body.classList.remove('authenticated');window.location.replace('/');}
 });
 </script>
 <script>
@@ -808,12 +857,37 @@ if ('serviceWorker' in navigator) {
 </script>
 <script>
 function dismissFinanceSplash(){
-  const splash=document.getElementById('financeSplash');
-  if(!splash||splash.dataset.dismissed==='true')return;
-  splash.dataset.dismissed='true';
-  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  splash.classList.add('is-leaving');
-  window.setTimeout(()=>splash.remove(),reduced?80:520);
+ const splash=document.getElementById('financeSplash');
+ if(!splash||splash.dataset.dismissed==='true')return;
+ splash.dataset.dismissed='true';
+ const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ splash.classList.add('is-leaving');
+ window.setTimeout(()=>splash.remove(),reduced?80:520);
 }
+function showFinanceBootFallback(title,detail){
+ const layer=document.getElementById('financeBootFallback');
+ if(!layer)return;
+ document.getElementById('financeBootTitle').textContent=title||'Finance belum siap';
+ document.getElementById('financeBootDetail').textContent=detail||'Periksa koneksi lalu coba lagi.';
+ layer.hidden=false;
+ dismissFinanceSplash();
+}
+function clearFinanceBootFallback(){
+ const layer=document.getElementById('financeBootFallback');
+ if(layer)layer.hidden=true;
+}
+document.getElementById('financeBootRetry')?.addEventListener('click',()=>{
+ const button=document.getElementById('financeBootRetry');
+ button.disabled=true;
+ button.textContent='Memuat ulang…';
+ window.location.reload();
+});
+window.__financeBootWatchdog=window.setTimeout(()=>{
+ if(!window.__financeBootComplete&&!document.getElementById('financeBootFallback')?.hidden){
+   showFinanceBootFallback('Finance belum merespons','Proses awal melewati batas waktu. Ini biasanya terjadi saat layanan autentikasi atau database tidak merespons. Data tidak dihapus. Periksa koneksi lalu tekan Coba lagi.');
+ }else if(!window.__financeBootComplete){
+   showFinanceBootFallback('Finance belum merespons','Proses awal melewati batas waktu. Periksa koneksi lalu tekan Coba lagi.');
+ }
+},18000);
 </script>
 </body></html>

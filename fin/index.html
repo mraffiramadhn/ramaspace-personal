@@ -743,7 +743,7 @@ document.getElementById('csvBtn').addEventListener('click',()=>{const rows=[['Ta
   const reimburseStatus=t.reimburse===true?(t.reimbursed?'Sudah dibayarkan':'Menunggu pembayaran'):'Bukan reimburse';
   rows.push([t.id,t.date,type,t.category,assetName(t),Number(t.amount||0),signedAmount,t.transfer?'Ya':'Tidak',t.transferId||'',reimburseStatus,t.reimbursePerson||'',payout.date||'',payout.destinationName||'',Number(payout.amount||0),t.note||'']);
  });
- const csv='\\ufeff'+rows.map(row=>row.map(csvCell).join(',')).join('\\r\\n');
+ const csv='\ufeff'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
  const today=new Date().toLocaleDateString('en-CA');
  download('ramaspace-mutasi-transaksi-'+today+'.csv',csv,'text/csv;charset=utf-8');
 });

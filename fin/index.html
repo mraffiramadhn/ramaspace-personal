@@ -560,7 +560,7 @@ async function enterApp(user){
   setDatabaseSignal('down','Database tidak terhubung');document.getElementById('cloudStatus').textContent='Gagal memuat: '+detail;document.getElementById('cloudStatus').classList.add('signal-down');
   console.error('Finance load/render failed:',error);
   alert('Data Finance gagal ditampilkan. Detail: '+detail+'. Data di Supabase tidak dihapus. Muat ulang halaman setelah koneksi stabil.');
- }finally{financeLoadPromise=null}})();
+ }finally{financeLoadPromise=null;dismissFinanceSplash()}})();
  return financeLoadPromise;
 }
 
@@ -807,15 +807,13 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <script>
-(() => {
-  const splash = document.getElementById('financeSplash');
-  if (!splash) return;
-  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const visibleFor = reduced ? 280 : 2100;
-  window.setTimeout(() => {
-    splash.classList.add('is-leaving');
-    window.setTimeout(() => splash.remove(), reduced ? 80 : 520);
-  }, visibleFor);
-})();
+function dismissFinanceSplash(){
+  const splash=document.getElementById('financeSplash');
+  if(!splash||splash.dataset.dismissed==='true')return;
+  splash.dataset.dismissed='true';
+  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  splash.classList.add('is-leaving');
+  window.setTimeout(()=>splash.remove(),reduced?80:520);
+}
 </script>
 </body></html>

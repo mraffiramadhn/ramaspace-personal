@@ -594,7 +594,7 @@ async function enterApp(user){
   try{
    // Show the PIN gate first, while Finance data loads in parallel behind it.
    window.__financeSecurityFailed=false;
-   const securityInit=import('/security.js?v=pin-fast-boot-1')
+   const securityInit=import('/security.js?v=passkey-captcha-warmup-1')
     .then(module=>{
      const ready=module.initPersonalSecurity(supabaseClient,user);
      window.dismissFinanceSplash?.();

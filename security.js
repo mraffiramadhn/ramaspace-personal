@@ -217,12 +217,22 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
     }
 
     async function preparePasskeyCaptcha() {
+      const startedAt = performance.now();
+      console.info("[RamaSpace Passkey] CAPTCHA preparation started", {
+        hasCachedToken: Boolean(captchaToken),
+        tokenAgeMs: captchaTokenAt ? Date.now() - captchaTokenAt : null,
+        warmupInFlight: Boolean(captchaWarmup),
+        tokenRequestInFlight: Boolean(captchaPending)
+      });
       const turnstile = await ensurePasskeyCaptchaWidget();
       const token = await requestPasskeyCaptcha(turnstile);
+      console.info("[RamaSpace Passkey] CAPTCHA preparation completed", {
+        durationMs: Math.round(performance.now() - startedAt),
+        tokenLength: token?.length || 0
+      });
       captchaToken = "";
       captchaTokenAt = 0;
       try { turnstile.reset(captchaWidgetId); } catch {}
-      // Replenish the one-use token in the background for the next security-gate visit.
       if (isFinancePage) {
         window.setTimeout(() => {
           warmPasskeyCaptcha().catch(error => console.warn("[RamaSpace Passkey] CAPTCHA refresh failed:", error));
@@ -234,11 +244,20 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
     async function warmPasskeyCaptcha() {
       if (!isFinancePage) return;
       if (captchaWarmup) return captchaWarmup;
+      const startedAt = performance.now();
+      console.info("[RamaSpace Passkey] CAPTCHA warm-up started");
       captchaWarmup = (async () => {
         const turnstile = await ensurePasskeyCaptchaWidget();
         await requestPasskeyCaptcha(turnstile);
+        console.info("[RamaSpace Passkey] CAPTCHA warm-up completed", {
+          durationMs: Math.round(performance.now() - startedAt),
+          tokenAgeMs: captchaTokenAt ? Date.now() - captchaTokenAt : null
+        });
         return true;
-      })().finally(() => {
+      })().catch(error => {
+        console.warn("[RamaSpace Passkey] CAPTCHA warm-up failed:", error);
+        throw error;
+      }).finally(() => {
         captchaWarmup = null;
       });
       return captchaWarmup;

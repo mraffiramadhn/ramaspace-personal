@@ -241,31 +241,110 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
       return token;
     }
 
-    async function warmPasskeyCaptcha() {
-      if (!isFinancePage) return;
-      if (captchaWarmup) return captchaWarmup;
-      const startedAt = performance.now();
-      console.info("[RamaSpace Passkey] CAPTCHA warm-up started");
-      captchaWarmup = (async () => {
-        const turnstile = await ensurePasskeyCaptchaWidget();
-        await requestPasskeyCaptcha(turnstile);
-        console.info("[RamaSpace Passkey] CAPTCHA warm-up completed", {
-          durationMs: Math.round(performance.now() - startedAt),
-          tokenAgeMs: captchaTokenAt ? Date.now() - captchaTokenAt : null
-        });
-        return true;
-      })().catch(error => {
-        console.warn("[RamaSpace Passkey] CAPTCHA warm-up failed:", error);
-        throw error;
-      }).finally(() => {
-        captchaWarmup = null;
-      });
-      return captchaWarmup;
+    let passkeyChallengeCache = null;
+    let passkeyChallengeWarmup = null;
+
+    function decodeBase64Url(value) {
+      const normalized = String(value).replace(/-/g, "+").replace(/_/g, "/");
+      const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes.buffer;
     }
 
-    // Start loading and executing Turnstile while Finance initializes, not after the Passkey click.
+    function encodeBase64Url(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    }
+
+    function deserializePasskeyRequestOptions(options) {
+      if (typeof PublicKeyCredential !== "undefined" &&
+          typeof PublicKeyCredential.parseRequestOptionsFromJSON === "function") {
+        return PublicKeyCredential.parseRequestOptionsFromJSON(options);
+      }
+      return {
+        ...options,
+        challenge: decodeBase64Url(options.challenge),
+        ...(Array.isArray(options.allowCredentials) ? {
+          allowCredentials: options.allowCredentials.map(item => ({
+            ...item,
+            id: decodeBase64Url(item.id)
+          }))
+        } : {})
+      };
+    }
+
+    function serializePasskeyCredential(credential) {
+      if (typeof credential.toJSON === "function") return credential.toJSON();
+      const response = credential.response;
+      return {
+        id: credential.id,
+        rawId: encodeBase64Url(credential.rawId),
+        type: "public-key",
+        response: {
+          authenticatorData: encodeBase64Url(response.authenticatorData),
+          clientDataJSON: encodeBase64Url(response.clientDataJSON),
+          signature: encodeBase64Url(response.signature),
+          userHandle: response.userHandle ? encodeBase64Url(response.userHandle) : undefined
+        },
+        clientExtensionResults: credential.getClientExtensionResults(),
+        ...(credential.authenticatorAttachment ? { authenticatorAttachment: credential.authenticatorAttachment } : {})
+      };
+    }
+
+    async function createPasskeyChallenge() {
+      const startedAt = performance.now();
+      const turnstile = await ensurePasskeyCaptchaWidget();
+      const token = await requestPasskeyCaptcha(turnstile);
+      captchaToken = "";
+      captchaTokenAt = 0;
+      try { turnstile.reset(captchaWidgetId); } catch {}
+
+      if (!supabase.auth.passkey?.startAuthentication) {
+        throw new Error("API Passkey Supabase belum tersedia. Muat ulang halaman.");
+      }
+      const { data, error } = await supabase.auth.passkey.startAuthentication({
+        options: { captchaToken: token }
+      });
+      if (error) throw error;
+      if (!data?.challenge_id || !data?.options) {
+        throw new Error("Challenge Passkey tidak lengkap dari server.");
+      }
+      passkeyChallengeCache = {
+        challengeId: data.challenge_id,
+        options: data.options,
+        expiresAt: Number(data.expires_at) || (Date.now() / 1000 + 240)
+      };
+      console.info("[RamaSpace Passkey] Challenge preloaded", {
+        durationMs: Math.round(performance.now() - startedAt),
+        expiresAt: passkeyChallengeCache.expiresAt
+      });
+
+      // Prepare the next one-use CAPTCHA token in the background.
+      warmPasskeyCaptcha().catch(error => console.warn("[RamaSpace Passkey] CAPTCHA refresh failed:", error));
+      return passkeyChallengeCache;
+    }
+
+    async function warmPasskeyChallenge(force = false) {
+      if (!isFinancePage) return null;
+      const cacheValid = passkeyChallengeCache &&
+        passkeyChallengeCache.expiresAt * 1000 > Date.now() + 30000;
+      if (!force && cacheValid) return passkeyChallengeCache;
+      if (passkeyChallengeWarmup) return passkeyChallengeWarmup;
+      passkeyChallengeWarmup = createPasskeyChallenge().catch(error => {
+        console.warn("[RamaSpace Passkey] Challenge prefetch failed:", error);
+        throw error;
+      }).finally(() => {
+        passkeyChallengeWarmup = null;
+      });
+      return passkeyChallengeWarmup;
+    }
+
+    // Preload the server challenge before the user taps Passkey.
     if (isFinancePage) {
-      warmPasskeyCaptcha().catch(error => console.warn("[RamaSpace Passkey] CAPTCHA warm-up failed:", error));
+      warmPasskeyChallenge().catch(() => {});
     }
 
     async function pinRequest(action, pin) {
@@ -424,40 +503,57 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
       }
     });
     primary.onclick = async () => run(async () => {
-      if (!supabase.auth.signInWithPasskey) throw new Error("Passkey belum tersedia di browser ini.");
-      const captchaStartedAt = performance.now();
-      const captchaTokenForAuth = await preparePasskeyCaptcha();
-      if (!captchaTokenForAuth) throw new Error("Verifikasi keamanan belum berhasil. Silakan coba lagi.");
-      const options = { captchaToken: captchaTokenForAuth };
-      console.info("[RamaSpace Passkey] CAPTCHA token ready", {
-        durationMs: Math.round(performance.now() - captchaStartedAt),
-        prewarmed: isFinancePage
-      });
-      // Measure the complete Supabase/WebAuthn call so we can isolate the delay
-      // between clicking the button and the browser showing its passkey prompt.
-      message("Menghubungi layanan Passkey...");
-      const passkeyStartedAt = performance.now();
-      console.info("[RamaSpace Passkey] signInWithPasskey started", {
-        captchaTokenAttached: Boolean(options.captchaToken),
-        financeCaptchaPrewarmed: isFinancePage,
-        timestamp: new Date().toISOString()
-      });
-      let passkeyResult;
-      try {
-        passkeyResult = await supabase.auth.signInWithPasskey(
-          Object.keys(options).length ? { options } : {}
-        );
-      } finally {
-        console.info("[RamaSpace Passkey] signInWithPasskey finished", {
-          durationMs: Math.round(performance.now() - passkeyStartedAt)
-        });
+      if (!supabase.auth.passkey?.startAuthentication || !supabase.auth.passkey?.verifyAuthentication) {
+        throw new Error("API Passkey belum tersedia di browser ini. Muat ulang halaman.");
       }
-      const { data, error } = passkeyResult;
-      if (error) throw error;
+      const clickStartedAt = performance.now();
+      const challenge = await warmPasskeyChallenge();
+      if (!challenge) throw new Error("Challenge Passkey belum siap. Coba lagi.");
+      passkeyChallengeCache = null;
+
+      // The network challenge was fetched in advance; the tap now starts the
+      // browser authenticator ceremony without waiting for a Supabase round trip.
+      message("Membuka Passkey...");
+      const promptStartedAt = performance.now();
+      console.info("[RamaSpace Passkey] Opening preloaded WebAuthn challenge", {
+        clickToChallengeMs: Math.round(promptStartedAt - clickStartedAt),
+        challengePrefetched: true
+      });
+
+      let credential;
+      try {
+        credential = await navigator.credentials.get({
+          publicKey: deserializePasskeyRequestOptions(challenge.options)
+        });
+      } catch (error) {
+        console.warn("[RamaSpace Passkey] WebAuthn prompt failed or cancelled:", error);
+        warmPasskeyChallenge(true).catch(() => {});
+        throw error;
+      }
+      if (!credential) {
+        warmPasskeyChallenge(true).catch(() => {});
+        throw new Error("Autentikasi Passkey dibatalkan.");
+      }
+
+      const verifyStartedAt = performance.now();
+      const { data, error } = await supabase.auth.passkey.verifyAuthentication({
+        challengeId: challenge.challengeId,
+        credential: serializePasskeyCredential(credential)
+      });
+      console.info("[RamaSpace Passkey] Credential verification completed", {
+        durationMs: Math.round(performance.now() - verifyStartedAt)
+      });
+      if (error) {
+        warmPasskeyChallenge(true).catch(() => {});
+        throw error;
+      }
       if (data?.user?.id !== user.id) {
         await supabase.auth.signOut();
         throw new Error("Passkey tersebut terhubung ke akun yang berbeda. Masuk kembali dengan akun RamaSpace.");
       }
+
+      // Fetch the next challenge for a future login while the current session opens.
+      warmPasskeyChallenge(true).catch(error => console.warn("[RamaSpace Passkey] Next challenge prefetch failed:", error));
       pinVerifiedDuringBoot = true;
       setActivity();
       await waitForPageReady();

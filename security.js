@@ -109,6 +109,9 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
     let pinBuffer = "", setupStage = "unlock", firstPin = "";
     let pinVerifiedDuringBoot = false;
     let captchaToken = "", captchaWidgetId = null, captchaLoading = null, captchaPending = null;
+    // Finance (/fin) uses passkey directly; keep Turnstile enabled on the rest of RamaSpace Personal.
+    const skipPasskeyCaptcha = /^\/fin(?:\/|$)/.test(window.location.pathname);
+    if (skipPasskeyCaptcha) $("rsCaptchaWrap").hidden = true;
 
     async function ensureTurnstile() {
       if (window.turnstile) return window.turnstile;
@@ -347,11 +350,17 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
     });
     primary.onclick = async () => run(async () => {
       if (!supabase.auth.signInWithPasskey) throw new Error("Passkey belum tersedia di browser ini.");
-      // Supabase requires the Turnstile token in options.captchaToken
-      // when CAPTCHA protection is enabled for Auth passkey sign-in.
-      const captchaToken = await preparePasskeyCaptcha();
-      if (!captchaToken) throw new Error("Verifikasi keamanan belum berhasil. Silakan coba lagi.");
-      const { data, error } = await supabase.auth.signInWithPasskey({ options: { captchaToken } });
+      // Finance-only fast path: do not load or request Turnstile for passkey sign-in.
+      // Other RamaSpace Personal routes retain the existing CAPTCHA flow.
+      const options = skipPasskeyCaptcha
+        ? {}
+        : { captchaToken: await preparePasskeyCaptcha() };
+      if (!skipPasskeyCaptcha && !options.captchaToken) {
+        throw new Error("Verifikasi keamanan belum berhasil. Silakan coba lagi.");
+      }
+      const { data, error } = await supabase.auth.signInWithPasskey(
+        Object.keys(options).length ? { options } : {}
+      );
       if (error) throw error;
       if (data?.user?.id !== user.id) {
         await supabase.auth.signOut();

@@ -113,6 +113,15 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
     const isFinancePage = /^\/fin(?:\/|$)/.test(window.location.pathname);
 
     async function ensureTurnstile() {
+      // Establish the Cloudflare connection before requesting the Turnstile script.
+      if (!document.querySelector('link[data-rama-turnstile-preconnect]')) {
+        const preconnect = document.createElement("link");
+        preconnect.rel = "preconnect";
+        preconnect.href = "https://challenges.cloudflare.com";
+        preconnect.crossOrigin = "anonymous";
+        preconnect.dataset.ramaTurnstilePreconnect = "1";
+        document.head.appendChild(preconnect);
+      }
       if (window.turnstile) return window.turnstile;
       if (!captchaLoading) captchaLoading = new Promise((resolve, reject) => {
         const existing = document.querySelector('script[data-rama-turnstile]');

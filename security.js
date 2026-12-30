@@ -243,6 +243,12 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
 
     let passkeyChallengeCache = null;
     let passkeyChallengeWarmup = null;
+    let passkeyPreparing = isFinancePage;
+    function syncPasskeyButton() {
+      primary.disabled = busy || passkeyPreparing;
+      primary.textContent = passkeyPreparing ? "Menyiapkan Passkey…" : "Gunakan Passkey";
+    }
+    syncPasskeyButton();
 
     function decodeBase64Url(value) {
       const normalized = String(value).replace(/-/g, "+").replace(/_/g, "/");
@@ -342,9 +348,18 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
       return passkeyChallengeWarmup;
     }
 
-    // Preload the server challenge before the user taps Passkey.
+    // Preload CAPTCHA and the Supabase challenge before enabling the Passkey button.
+    // This keeps the network/CAPTCHA work off the user's tap-to-authenticator path.
     if (isFinancePage) {
-      warmPasskeyChallenge().catch(() => {});
+      warmPasskeyChallenge().then(() => {
+        passkeyPreparing = false;
+        syncPasskeyButton();
+        console.info("[RamaSpace Passkey] Ready before user interaction");
+      }).catch(error => {
+        passkeyPreparing = false;
+        syncPasskeyButton();
+        console.warn("[RamaSpace Passkey] Initial preparation failed; manual retry remains available:", error);
+      });
     }
 
     async function pinRequest(action, pin) {
@@ -442,7 +457,7 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
         clearBuffer();
         message(error.message || "Verifikasi gagal.");
       }
-      finally { busy = false; setKeypadDisabled(false); primary.disabled = false; register.disabled = false; }
+      finally { busy = false; setKeypadDisabled(false); primary.disabled = passkeyPreparing; register.disabled = false; }
     }
     async function submitPin(pin) {
       if (setupStage === "create") {

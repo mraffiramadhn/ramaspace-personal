@@ -108,10 +108,9 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
     let pinEnabled = true, locked = true, busy = false, lastTouch = 0;
     let pinBuffer = "", setupStage = "unlock", firstPin = "";
     let pinVerifiedDuringBoot = false;
-    let captchaToken = "", captchaWidgetId = null, captchaLoading = null, captchaPending = null;
-    // Finance (/fin) uses passkey directly; keep Turnstile enabled on the rest of RamaSpace Personal.
-    const skipPasskeyCaptcha = /^\/fin(?:\/|$)/.test(window.location.pathname);
-    if (skipPasskeyCaptcha) $("rsCaptchaWrap").hidden = true;
+    let captchaToken = "", captchaTokenAt = 0, captchaWidgetId = null, captchaLoading = null, captchaPending = null, captchaWarmup = null;
+    // Finance pre-warms Turnstile on page entry so the Passkey click does not start CAPTCHA from zero.
+    const isFinancePage = /^\/fin(?:\/|$)/.test(window.location.pathname);
 
     async function ensureTurnstile() {
       if (window.turnstile) return window.turnstile;
@@ -131,7 +130,7 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
       });
       return captchaLoading;
     }
-    async function preparePasskeyCaptcha() {
+    async function ensurePasskeyCaptchaWidget() {
       const turnstile = await ensureTurnstile();
       if (!captchaWidgetId) {
         captchaWidgetId = turnstile.render($("rsCaptcha"), {
@@ -141,56 +140,104 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
           execution: "execute",
           callback: token => {
             captchaToken = token;
+            captchaTokenAt = Date.now();
             if (captchaPending) {
               const pending = captchaPending;
               captchaPending = null;
+              window.clearTimeout(pending.timeoutId);
               pending.resolve(token);
             }
           },
           "expired-callback": () => {
             captchaToken = "";
+            captchaTokenAt = 0;
             if (captchaPending) {
               const pending = captchaPending;
               captchaPending = null;
+              window.clearTimeout(pending.timeoutId);
               pending.reject(new Error("Verifikasi keamanan kedaluwarsa. Coba lagi."));
             }
           },
           "error-callback": () => {
             captchaToken = "";
+            captchaTokenAt = 0;
             if (captchaPending) {
               const pending = captchaPending;
               captchaPending = null;
+              window.clearTimeout(pending.timeoutId);
               pending.reject(new Error("Verifikasi keamanan gagal dimuat. Coba lagi."));
             }
           }
         });
       }
-      if (captchaToken) {
-        const token = captchaToken;
-        captchaToken = "";
-        try { turnstile.reset(captchaWidgetId); } catch {}
-        return token;
+      return turnstile;
+    }
+
+    function requestPasskeyCaptcha(turnstile) {
+      // Turnstile tokens expire after five minutes; refresh slightly before that limit.
+      if (captchaToken && Date.now() - captchaTokenAt < 240000) {
+        return Promise.resolve(captchaToken);
       }
-      const token = await new Promise((resolve, reject) => {
-        const timeout = window.setTimeout(() => {
-          captchaPending = null;
-          reject(new Error("Verifikasi keamanan terlalu lama. Silakan coba lagi."));
-        }, 30000);
-        captchaPending = {
-          resolve: value => { window.clearTimeout(timeout); resolve(value); },
-          reject: error => { window.clearTimeout(timeout); reject(error); }
-        };
-        try {
-          turnstile.execute(captchaWidgetId);
-        } catch (error) {
-          window.clearTimeout(timeout);
-          captchaPending = null;
-          reject(error);
-        }
+      if (captchaToken) {
+        captchaToken = "";
+        captchaTokenAt = 0;
+        try { turnstile.reset(captchaWidgetId); } catch {}
+      }
+      // Reuse an in-flight warm-up if the user taps Passkey before it completes.
+      if (captchaPending) return captchaPending.promise;
+
+      let resolveToken, rejectToken;
+      const promise = new Promise((resolve, reject) => {
+        resolveToken = resolve;
+        rejectToken = reject;
       });
+      const timeoutId = window.setTimeout(() => {
+        if (captchaPending?.promise !== promise) return;
+        captchaPending = null;
+        rejectToken(new Error("Verifikasi keamanan terlalu lama. Silakan coba lagi."));
+      }, 30000);
+      captchaPending = { promise, resolve: resolveToken, reject: rejectToken, timeoutId };
+      try {
+        turnstile.execute(captchaWidgetId);
+      } catch (error) {
+        if (captchaPending?.promise === promise) captchaPending = null;
+        window.clearTimeout(timeoutId);
+        rejectToken(error);
+      }
+      return promise;
+    }
+
+    async function preparePasskeyCaptcha() {
+      const turnstile = await ensurePasskeyCaptchaWidget();
+      const token = await requestPasskeyCaptcha(turnstile);
       captchaToken = "";
+      captchaTokenAt = 0;
       try { turnstile.reset(captchaWidgetId); } catch {}
+      // Replenish the one-use token in the background for the next security-gate visit.
+      if (isFinancePage) {
+        window.setTimeout(() => {
+          warmPasskeyCaptcha().catch(error => console.warn("[RamaSpace Passkey] CAPTCHA refresh failed:", error));
+        }, 0);
+      }
       return token;
+    }
+
+    async function warmPasskeyCaptcha() {
+      if (!isFinancePage) return;
+      if (captchaWarmup) return captchaWarmup;
+      captchaWarmup = (async () => {
+        const turnstile = await ensurePasskeyCaptchaWidget();
+        await requestPasskeyCaptcha(turnstile);
+        return true;
+      })().finally(() => {
+        captchaWarmup = null;
+      });
+      return captchaWarmup;
+    }
+
+    // Start loading and executing Turnstile while Finance initializes, not after the Passkey click.
+    if (isFinancePage) {
+      warmPasskeyCaptcha().catch(error => console.warn("[RamaSpace Passkey] CAPTCHA warm-up failed:", error));
     }
 
     async function pinRequest(action, pin) {
@@ -350,20 +397,21 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
     });
     primary.onclick = async () => run(async () => {
       if (!supabase.auth.signInWithPasskey) throw new Error("Passkey belum tersedia di browser ini.");
-      // Finance-only fast path: do not load or request Turnstile for passkey sign-in.
-      // Other RamaSpace Personal routes retain the existing CAPTCHA flow.
-      const options = skipPasskeyCaptcha
-        ? {}
-        : { captchaToken: await preparePasskeyCaptcha() };
-      if (!skipPasskeyCaptcha && !options.captchaToken) {
-        throw new Error("Verifikasi keamanan belum berhasil. Silakan coba lagi.");
-      }
+      const captchaStartedAt = performance.now();
+      const captchaTokenForAuth = await preparePasskeyCaptcha();
+      if (!captchaTokenForAuth) throw new Error("Verifikasi keamanan belum berhasil. Silakan coba lagi.");
+      const options = { captchaToken: captchaTokenForAuth };
+      console.info("[RamaSpace Passkey] CAPTCHA token ready", {
+        durationMs: Math.round(performance.now() - captchaStartedAt),
+        prewarmed: isFinancePage
+      });
       // Measure the complete Supabase/WebAuthn call so we can isolate the delay
       // between clicking the button and the browser showing its passkey prompt.
       message("Menghubungi layanan Passkey...");
       const passkeyStartedAt = performance.now();
       console.info("[RamaSpace Passkey] signInWithPasskey started", {
-        financeCaptchaSkipped: skipPasskeyCaptcha,
+        captchaTokenAttached: Boolean(options.captchaToken),
+        financeCaptchaPrewarmed: isFinancePage,
         timestamp: new Date().toISOString()
       });
       let passkeyResult;

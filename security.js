@@ -216,6 +216,24 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
       return promise;
     }
 
+    // Keep one fresh, single-use CAPTCHA token ready for the next Passkey challenge.
+    // Share an in-flight warm-up so page startup and a user tap never trigger duplicate executions.
+    function warmPasskeyCaptcha() {
+      if (!isFinancePage) return Promise.resolve(null);
+      if (captchaToken && Date.now() - captchaTokenAt < 240000) {
+        return Promise.resolve(captchaToken);
+      }
+      if (captchaWarmup) return captchaWarmup;
+
+      captchaWarmup = (async () => {
+        const turnstile = await ensurePasskeyCaptchaWidget();
+        return requestPasskeyCaptcha(turnstile);
+      })().finally(() => {
+        captchaWarmup = null;
+      });
+      return captchaWarmup;
+    }
+
     async function preparePasskeyCaptcha() {
       const startedAt = performance.now();
       console.info("[RamaSpace Passkey] CAPTCHA preparation started", {

@@ -358,9 +358,25 @@ export function initPersonalSecurity(supabase, authenticatedUser = null) {
       if (!skipPasskeyCaptcha && !options.captchaToken) {
         throw new Error("Verifikasi keamanan belum berhasil. Silakan coba lagi.");
       }
-      const { data, error } = await supabase.auth.signInWithPasskey(
-        Object.keys(options).length ? { options } : {}
-      );
+      // Measure the complete Supabase/WebAuthn call so we can isolate the delay
+      // between clicking the button and the browser showing its passkey prompt.
+      message("Menghubungi layanan Passkey...");
+      const passkeyStartedAt = performance.now();
+      console.info("[RamaSpace Passkey] signInWithPasskey started", {
+        financeCaptchaSkipped: skipPasskeyCaptcha,
+        timestamp: new Date().toISOString()
+      });
+      let passkeyResult;
+      try {
+        passkeyResult = await supabase.auth.signInWithPasskey(
+          Object.keys(options).length ? { options } : {}
+        );
+      } finally {
+        console.info("[RamaSpace Passkey] signInWithPasskey finished", {
+          durationMs: Math.round(performance.now() - passkeyStartedAt)
+        });
+      }
+      const { data, error } = passkeyResult;
       if (error) throw error;
       if (data?.user?.id !== user.id) {
         await supabase.auth.signOut();
